@@ -1,0 +1,53 @@
+# Scans the published appliance every week, so a vulnerability disclosed after a release is noticed: a failed
+# run emails the repository owner. Same rule as VulnVerdict: HIGH or CRITICAL with a fix available fails.
+#
+# Appliances already deployed patch themselves daily (unattended-upgrades), so a failure here mostly means
+# NEW deployments would start out of date. Fix by rebuilding (build/build.sh) and cutting a patch release.
+name: Weekly vulnerability scan
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Trivy 0.74.0, pinned by digest (same as VulnVerdict)
+  TRIVY: aquasec/trivy:0.74.0@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969
+
+jobs:
+  appliance:
+    name: Latest release OVA (Debian packages)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'Flytrap-*.ova*' --dir ova
+          cd ova && sha256sum -c ./*.sha256
+          gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName > tag
+      - name: Mount the appliance disk
+        run: |
+          sudo apt-get install -y -qq qemu-utils >/dev/null
+          cd ova && tar xf ./*.ova --wildcards '*.vmdk'
+          qemu-img convert -O raw ./*.vmdk disk.raw && rm -f ./*.vmdk
+          LOOP=$(sudo losetup -fP --show disk.raw)
+          sudo mkdir -p /mnt/flytrap && sudo mount -o ro "${LOOP}p1" /mnt/flytrap
+      - name: Scan with Trivy
+        run: |
+          echo "### Flytrap $(cat ova/tag): HIGH/CRITICAL with a fix available" >> "$GITHUB_STEP_SUMMARY"
+          docker run --rm -v /mnt/flytrap:/rootfs:ro "$TRIVY" rootfs --no-progress --ignore-unfixed \
+            --severity CRITICAL,HIGH --exit-code 1 /rootfs | tee report.txt
+          rc=${PIPESTATUS[0]}
+          { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+  code:
+    name: Daemon code (bandit, high severity)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx run bandit -r rootfs/opt/flytrap -lll
