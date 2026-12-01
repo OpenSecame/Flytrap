@@ -41,9 +41,8 @@ commands. OpenCanary was considered and not used:
 Needs Linux or WSL2 with `/dev/kvm`, and internet access for the Debian netinst ISO and packages.
 
 ```bash
-# one-off, Ubuntu/WSL
-sudo apt install qemu-system-x86 qemu-utils python3 openssl curl
-# Packer from HashiCorp's apt repo (see developer.hashicorp.com/packer/install)
+# one-off, Ubuntu 24.04 or WSL2 (on Windows: wsl --install -d Ubuntu-24.04)
+sudo build/setup-wsl.sh        # Packer, QEMU, ISO tools; add --test for nmap, Trivy, Lynis and friends
 sudo usermod -aG kvm $USER     # then log out/in
 
 build/build.sh 1.0.0           # about 20 minutes; writes dist/Flytrap-1.0.0.ova (+ .sha256)
