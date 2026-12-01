@@ -30,6 +30,10 @@ passwd -l root
 install -d -m 700 -o ftadmin -g ftadmin /home/ftadmin/.ssh
 echo 'ftadmin ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/ftadmin
 chmod 440 /etc/sudoers.d/ftadmin
+chmod 750 /etc/sudoers.d /home/ftadmin
+# stricter default umask, no core dumps (Lynis AUTH-9328, KRNL-5820)
+sed -i 's/^UMASK.*/UMASK\t\t027/' /etc/login.defs
+systemctl mask systemd-coredump.socket 2>/dev/null || true
 
 # payload
 cp -a /tmp/rootfs/. /

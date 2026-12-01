@@ -100,7 +100,7 @@
 <section class="alt" id="decoys">
   <div class="wrap">
     <div class="eyebrow">Decoys</div>
-    <h2>Eleven disguises, each one convincing to nmap.</h2>
+    <h2>Twelve disguises, each one convincing to nmap.</h2>
     <p class="narrow">Each persona answers on the ports, with the banners, certificates and SNMP identity of the real device, so a service scan names it as the real thing. Logins never succeed and commands never run.</p>
     <div class="grid g3" style="margin-top:24px">
       <div class="card persona lure"><h3>HP LaserJet</h3><p class="ports">FTP &middot; Telnet &middot; HTTPS &middot; 9100 &middot; IPP &middot; SNMP</p><p>Enterprise M607 with Jetdirect banners and the embedded web server sign-in.</p></div>
@@ -114,6 +114,7 @@
       <div class="card persona"><h3>UniFi controller</h3><p class="ports">SSH &middot; 8080 &middot; 8443</p><p>Self-hosted UniFi Network application, with its default certificate.</p></div>
       <div class="card persona"><h3>Zyxel USG FLEX</h3><p class="ports">SSH &middot; HTTPS &middot; SNMP</p><p>USG FLEX 100 web login, with the well-known ZTP endpoint to tempt exploit kits.</p></div>
       <div class="card persona"><h3>Juniper SRX</h3><p class="ports">SSH &middot; HTTPS &middot; SNMP</p><p>SRX300 on Junos 21.4 with the J-Web login.</p></div>
+      <div class="card persona"><h3>Synology NAS</h3><p class="ports">SSH &middot; SMB2 &middot; DSM 5000/5001 &middot; SNMP</p><p>DS920+ on DSM 7.2 with the DiskStation sign-in and login API. Ransomware crews go looking for the backups.</p></div>
     </div>
     <p class="muted" style="margin-top:22px">Captured: usernames and passwords over FTP, Telnet, SSH, web forms, HTTP Basic and JSON logins; NTLM identities over SMB and RDP; SNMP community strings; print job commands but never their content.</p>
   </div>

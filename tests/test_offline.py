@@ -530,7 +530,8 @@ class NewPersonaTests(unittest.TestCase):
                  ("unifi-controller", "unifi", "/manage", "UniFi Network"),
                  ("dell-idrac", "idrac", "/restgui/start.html", "iDRAC9"),
                  ("hpe-ilo", "ilo", "/", "iLO 5"),
-                 ("juniper-srx", "jweb", "/", "J-Web")]
+                 ("juniper-srx", "jweb", "/", "J-Web"),
+                 ("synology-nas", "synology-dsm", "/", "SYNO.SDS.Session")]
         for persona, site, path, text in cases:
             status, _, body = h.SITES[site](self.req("GET", path), self.ctx(persona), False)
             self.assertEqual(status, 200, persona)
@@ -549,6 +550,23 @@ class NewPersonaTests(unittest.TestCase):
         self.assertEqual(_extract_creds(ilo)[0][:2], ("Administrator", "hunter2"))
         idrac = self.req("POST", "/sysmgmt/2015/bmc/session", b"", {"user": "root", "password": "calvin"})
         self.assertEqual(_extract_creds(idrac)[0][:2], ("root", "calvin"))
+
+    def test_synology_dsm_logins(self):
+        from flytrap.services import http as h
+        from flytrap.personas import serial_for
+        ctx = self.ctx("synology-nas")
+        # the DSM web UI POSTs a form; scripts often GET auth.cgi with the credentials in the URL
+        form = self.req("POST", "/webapi/entry.cgi", b"api=SYNO.API.Auth&version=7&method=login"
+                        b"&account=admin&passwd=Synology1", {"content-type": "application/x-www-form-urlencoded"})
+        self.assertEqual(h._extract_creds(form)[0][:2], ("admin", "Synology1"))
+        url = self.req("GET", "/webapi/auth.cgi?api=SYNO.API.Auth&version=3&method=login&account=root&passwd=x")
+        self.assertEqual(h._extract_creds(url)[0], ("root", "x", "URL query /webapi/auth.cgi"))
+        status, _, body = h.SITES["synology-dsm"](url, ctx, True)
+        self.assertEqual((status, body), (200, h.SYNO_FAIL))
+        status, _, body = h.SITES["synology-dsm"](self.req("GET", "/webapi/query.cgi?api=SYNO.API.Info"), ctx, False)
+        self.assertIn("SYNO.API.Auth", body)
+        self.assertEqual(h._extract_creds(self.req("GET", "/?lang=enu")), [])   # plain query: nothing captured
+        self.assertRegex(serial_for("NAS01", "synology-nas"), r"^2\d\d0PDN\d{6}$")
 
     def test_exploit_signatures(self):
         from flytrap.services.http import exploit_signature

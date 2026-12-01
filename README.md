@@ -45,7 +45,7 @@ Needs Linux or WSL2 with `/dev/kvm`, and internet access for the Debian netinst 
 sudo build/setup-wsl.sh        # Packer, QEMU, ISO tools; add --test for nmap, Trivy, Lynis and friends
 sudo usermod -aG kvm $USER     # then log out/in
 
-build/build.sh 1.0.0           # about 20 minutes; writes dist/Flytrap-1.0.0.ova (+ .sha256)
+build/build.sh 1.0.1           # about 20 minutes; writes dist/Flytrap-1.0.1.ova (+ .sha256)
 python3 -m unittest discover -s tests -v
 ```
 
@@ -92,7 +92,7 @@ build/make-hyperv.sh my-flytrap.toml [mail.key]   # writes dist/Flytrap-<ver>.vh
 
 ```powershell
 # elevated PowerShell on the Hyper-V host
-.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.0.0.vhdx -ConfigIso .\my-flytrap.iso
+.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.0.1.vhdx -ConfigIso .\my-flytrap.iso
 ```
 
 The script copies the disk, so `dist/` stays clean for the next VM. On the Default Switch, use
@@ -285,6 +285,7 @@ itself; no SDK is needed.
 | `hpe-ilo` | 22 (`mpSSH`), 80 (redirects to 443), 443 iLO 5 login, Redfish, 161/udp | HPE iLO 5 2.81 on a ProLiant DL360 Gen10 |
 | `cisco-switch` | 22 (`Cisco-1.25`), 23 `User Access Verification`, 80 IOS HTTP (Basic auth), 4786 Smart Install, 161/udp | Catalyst 2960-X on IOS 15.2(7)E8 |
 | `juniper-srx` | 22, 80 (redirects to 443), 443 J-Web login, 161/udp | Juniper SRX300 on Junos 21.4 |
+| `synology-nas` | 22 OpenSSH 8.2, 139/445 SMB2 (Samba), 5000 and 5001 DSM sign-in and `/webapi` login API, 161/udp | Synology DS920+ on DSM 7.2 (SYNOLOGY-SYSTEM-MIB model, serial and version) |
 
 What each decoy captures:
 - **FTP, Telnet, SSH, web forms:** the username and password in clear.
@@ -318,6 +319,7 @@ Pick the persona that fits the VLAN:
 - **Network management VLANs:** `cisco-switch`, `unifi-controller`, `zyxel-usg` or `juniper-srx`.
   Match whatever kit you actually run.
 - **User and voice VLANs:** a printer.
+- **Storage and backup VLANs:** `synology-nas`. Ransomware crews hunt NAS boxes and backups before they encrypt.
 - **DMZs:** `linux-server` or `windows-server`, matching whatever really lives there.
 
 ### MAC OUIs

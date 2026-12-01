@@ -11,6 +11,8 @@ HP_MODEL = "HP LaserJet Enterprise M607"
 HP_PRODUCT = "K0Q14A"
 APC_CARD = "AP9631"
 APC_UPS = "Smart-UPS 3000 RM"
+SYNO_MODEL = "DS920+"
+SYNO_DSM = "DSM 7.2-72806"
 
 PERSONAS: dict[str, dict] = {
     "hp-laserjet": {
@@ -213,6 +215,32 @@ PERSONAS: dict[str, dict] = {
         "tls_subject": "/CN=system generated/O=Juniper Networks/OU=SRX",
         "ttl_hint": 64,
     },
+    "synology-nas": {
+        # DiskStation on DSM 7.2: file shares plus the DSM web UI. NAS boxes are a favourite ransomware
+        # target, and intruders hunt them for backups and the data on them.
+        "title": SYNO_MODEL,
+        "services": [
+            {"type": "ssh", "port": 22, "version": "SSH-2.0-OpenSSH_8.2"},
+            {"type": "smb", "port": 139, "flavour": "samba"},
+            {"type": "smb", "port": 445, "flavour": "samba"},
+            {"type": "http", "port": 5000, "site": "synology-dsm"},
+            {"type": "https", "port": 5001, "site": "synology-dsm"},
+            {"type": "snmp", "port": 161},
+        ],
+        "server_header": "nginx",
+        "snmp": {
+            "sysDescr": "Linux {hostname} 4.4.302+ #72806 SMP Thu Sep 5 13:45:09 CST 2024 x86_64",
+            "sysObjectID": "1.3.6.1.4.1.8072.3.2.10",          # net-snmp on Linux, as DSM reports
+            "sysContact": "", "sysLocation": "", "sysServices": 72,
+            "extra": {
+                "1.3.6.1.4.1.6574.1.5.1.0": SYNO_MODEL,             # SYNOLOGY-SYSTEM-MIB modelName
+                "1.3.6.1.4.1.6574.1.5.2.0": "{serial}",              # serialNumber
+                "1.3.6.1.4.1.6574.1.5.3.0": SYNO_DSM,                # version
+            },
+        },
+        "tls_subject": "/C=TW/L=Taipei/O=Synology Inc./OU=FQDN/CN=synology",
+        "ttl_hint": 64,
+    },
     "windows-server": {
         "title": "Windows Server 2022",
         "services": [
@@ -245,6 +273,8 @@ def serial_for(hostname: str, persona: str) -> str:
         return (alnum[0] + digits[:2] + alnum[1:5])[:7]
     if persona == "hpe-ilo":      # HPE serial, e.g. CZJ1234567
         return f"CZJ{digits}{digest[3]}"[:10]
+    if persona == "synology-nas":  # e.g. 2150PDN123456: year+week, model code, sequence
+        return f"2{digits[0]}{digits[1]}0PDN{digits}"[:13]
     return digest[:10]
 
 

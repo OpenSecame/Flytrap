@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Wrap a stream-optimised VMDK into an OVA with vApp properties for the flytrap.
 
-usage: make_ova.py --vmdk disk.vmdk --capacity-bytes N --version 1.0.0 --out Flytrap-1.0.0.ova
+usage: make_ova.py --vmdk disk.vmdk --capacity-bytes N --version 1.0.1 --out Flytrap-1.0.1.ova
 """
 import argparse
 import hashlib
@@ -10,7 +10,7 @@ import tarfile
 from xml.sax.saxutils import escape, quoteattr
 
 PERSONAS = ["hp-laserjet", "apc-ups", "vcenter", "linux-server", "windows-server",
-            "zyxel-usg", "unifi-controller", "dell-idrac", "hpe-ilo", "cisco-switch", "juniper-srx"]
+            "zyxel-usg", "unifi-controller", "dell-idrac", "hpe-ilo", "cisco-switch", "juniper-srx", "synology-nas"]
 
 # key, label, description, default, category, extra attributes
 PROPS = [
@@ -193,7 +193,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--vmdk", required=True)
     ap.add_argument("--capacity-bytes", type=int, required=True)
-    ap.add_argument("--version", default="1.0.0")
+    ap.add_argument("--version", default="1.0.1")
     ap.add_argument("--name", default="Flytrap")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()

@@ -353,6 +353,35 @@ def site_jweb(req, ctx, err):
     return 404, {}, page("404 Not Found", "<h1>Not Found</h1>")
 
 
+SYNO_FAIL = '{"error":{"code":400},"success":false}'     # "No such account or incorrect password"
+
+
+def site_synology_dsm(req, ctx, err):
+    lp = (req.path.rstrip("/") or "/").lower()
+    host = html.escape(ctx.fill["hostname"])
+    if lp in ("/", "/index.cgi", "/webman/index.cgi", "/signin"):
+        # the login page carries the SYNO.* script names that scanners and Shodan key on
+        head = ("<script>window.SYNO=window.SYNO||{};SYNO.SDS=SYNO.SDS||{};"
+                f"SYNO.SDS.Session={{hostname:\"{host}\",version:\"72806\",fullversion:\"72806\","
+                "isSecureCookie:false};</script>"
+                "<script src=\"/webman/sds.js?v=1725526909\"></script>"
+                "<!-- SYNO.Core.Desktop.SessionData -->")
+        body = login_page(f"{host} - Synology NAS", host, "Synology DiskStation &nbsp; DSM 7.2",
+                          "/webapi/entry.cgi", "account", "passwd", err,
+                          "'Fira Sans','Helvetica Neue',Arial,sans-serif", "#eef3f6", "#1d6fd3",
+                          "The account or password is invalid. Please try again.")
+        return 200, {"X-Frame-Options": "SAMEORIGIN"}, body.replace("</head>", head + "</head>", 1)
+    if lp == "/webapi/query.cgi":   # SYNO.API.Info: what tools call first to discover the API
+        return 200, JSON, ('{"data":{"SYNO.API.Auth":{"maxVersion":7,"minVersion":1,"path":"entry.cgi"},'
+                           '"SYNO.API.Info":{"maxVersion":1,"minVersion":1,"path":"query.cgi"}},"success":true}')
+    if lp in ("/webapi/entry.cgi", "/webapi/auth.cgi"):
+        return 200, JSON, SYNO_FAIL if err or "login" in (req.query + req.body.decode("latin-1", "replace")) \
+            else '{"error":{"code":119},"success":false}'
+    if lp.startswith("/webapi/"):
+        return 200, JSON, '{"error":{"code":119},"success":false}'   # no valid session
+    return 404, {}, page("404 Not Found", "<center><h1>404 Not Found</h1></center><hr><center>nginx</center>")
+
+
 # Requests that are exploitation, not just browsing: known vulnerable endpoints and shell-injection
 # payloads. Flagged on every persona, because scanners spray them at anything that answers HTTP.
 EXPLOIT_PATHS = [
@@ -413,6 +442,7 @@ SITES = {
     "vcenter": site_vcenter,
     "vcenter-vami": site_vcenter_vami,
     "winrm": site_winrm,
+    "synology-dsm": site_synology_dsm,
 }
 
 REASON = {200: "OK", 301: "Moved Permanently", 302: "Found", 303: "See Other", 401: "Unauthorized",
@@ -443,6 +473,11 @@ def _extract_creds(req: Request):
             form, how = _json_fields(req.body), "JSON login"
         else:
             form = req.form()
+    elif req.query:
+        # scripted logins put credentials in the URL (DSM: /webapi/auth.cgi?account=..&passwd=..)
+        q = {k: v[0] for k, v in urllib.parse.parse_qs(req.query, keep_blank_values=True).items()}
+        if any(x in k.lower() for k in q for x in PASS_KEYS):
+            form, how = q, "URL query"
     user = next((v for k, v in form.items() if any(x in k.lower() for x in USER_KEYS)), None)
     pw = next((v for k, v in form.items() if any(x in k.lower() for x in PASS_KEYS)), None)
     if user is not None or pw is not None:

@@ -25,7 +25,7 @@ import xml.etree.ElementTree as ET
 ROOT = "/"
 ETC = "etc/flytrap"
 PERSONAS = ("hp-laserjet", "apc-ups", "vcenter", "linux-server", "windows-server",
-            "zyxel-usg", "unifi-controller", "dell-idrac", "hpe-ilo", "cisco-switch", "juniper-srx")
+            "zyxel-usg", "unifi-controller", "dell-idrac", "hpe-ilo", "cisco-switch", "juniper-srx", "synology-nas")
 OVF_NS = "{http://schemas.dmtf.org/ovf/environment/1}"
 PROP_KEYS = ("hostname", "persona", "ip", "gateway", "mac", "vlan", "extra_interfaces", "dns", "ntp",
              "domain", "dns_domain", "mgmt", "admin_ips", "admin_ssh_port", "admin_ssh_key",
@@ -402,7 +402,7 @@ def render_sshd(cfg: dict) -> str:
             "AuthenticationMethods publickey\nAllowTcpForwarding no\nAllowStreamLocalForwarding no\n"
             "AllowAgentForwarding no\nX11Forwarding no\nPermitTunnel no\nGatewayPorts no\n"
             "PermitUserEnvironment no\nMaxAuthTries 3\nLoginGraceTime 30\nClientAliveInterval 300\n"
-            "DebianBanner no\n"
+            "ClientAliveCountMax 2\nMaxSessions 2\nLogLevel VERBOSE\nDebianBanner no\n"
             "KexAlgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org\n"
             "Ciphers aes256-gcm@openssh.com,aes128-gcm@openssh.com\n"
             "MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com\n"
