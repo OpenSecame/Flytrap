@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Flytrap">
+  <!-- favicon / avatar: the mark on a charcoal tile; teeth thickened to survive 16px -->
+  <rect width="120" height="120" rx="24" fill="#1E222A"/>
+  <g transform="translate(6 4) scale(0.9)">
+    <path d="M60 88 C30 90 12 66 19 32 C38 40 54 58 60 88 Z" fill="#F5F7FA"/>
+    <path d="M60 88 C90 90 108 66 101 32 C82 40 66 58 60 88 Z" fill="none" stroke="#F5F7FA" stroke-width="7" stroke-linejoin="round"/>
+    <g stroke="#F5F7FA" stroke-width="5" stroke-linecap="round">
+      <path d="M22 34 L24 22 M33 40 L38 28 M45 50 L52 40"/>
+      <path d="M98 34 L96 22 M87 40 L82 28 M75 50 L68 40"/>
+    </g>
+    <rect x="56" y="88" width="8" height="19" fill="#F5F7FA"/>
+    <rect x="40" y="106" width="40" height="8" rx="2" fill="#F5F7FA"/>
+    <ellipse cx="60" cy="30" rx="7" ry="8.5" fill="#FF9F0A"/>
+  </g>
+</svg>

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flytrap: an open-source honeypot appliance for small IT teams</title>
+  <meta name="description" content="Flytrap is a free, open-source (AGPL-3.0) honeypot appliance. One small VM pretends to be a printer, a UPS card, a switch or a server on your internal VLANs. Nothing legitimate ever talks to it, so the first scan or login attempt sends you one plain-words email.">
+  <meta property="og:title" content="Flytrap: quiet until touched, then it tells you">
+  <meta property="og:description" content="A free, open-source honeypot appliance for the IT team with no security operations centre.">
+  <meta property="og:image" content="assets/social.png">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt=""><span class="word">FLYTR<em>A</em>P</span></a>
+    <nav class="nav">
+      <a href="#how">How it works</a>
+      <a href="#decoys">Decoys</a>
+      <a href="#install">Install</a>
+      <a href="#contribute">Get involved</a>
+      <a class="cta" href="https://github.com/ayrshirepixels/Flytrap">Get it on GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Open source &middot; AGPL-3.0 &middot; vSphere or Hyper-V &middot; free</div>
+      <h1>Quiet until touched.<br><span class="tag">Then it tells you.</span></h1>
+      <p class="lead">Flytrap is one small VM that pretends to be a printer, a UPS card, a switch or a server on your internal networks. Nothing legitimate ever talks to it. So when something does, you get one email saying who, what they tried, and which passwords they used.</p>
+      <div class="btns">
+        <a class="btn btn-amber" href="#install">Deploy it this afternoon</a>
+        <a class="btn btn-ghost" href="https://github.com/ayrshirepixels/Flytrap">Read the code</a>
+      </div>
+    </div>
+    <div class="alert" aria-label="Sample alert email">
+      <div class="bar"><b>FLYTR<em>A</em>P</b><span>Acme Widgets Ltd<br>Tuesday 02:14</span></div>
+      <div class="body">
+        <span class="sev">Port scan</span><span class="sev">3 login attempts</span>
+        <p class="headline">192.0.2.87 scanned your network and logged in to the APC UPS decoy at 192.0.2.40.</p>
+        <p class="sub">Nothing legitimate talks to a decoy. Treat this source as compromised or misused until you know why.</p>
+        <h4>Login attempts</h4>
+        <table>
+          <tr><th>Service</th><th>Username</th><th>Password</th></tr>
+          <tr><td>ftp</td><td class="m">apc</td><td class="m">apc</td></tr>
+          <tr><td>telnet</td><td class="m">apc</td><td class="m">apc</td></tr>
+          <tr><td>http</td><td class="m">admin</td><td class="m">Spring2026!</td></tr>
+        </table>
+        <h4>Details</h4>
+        <table>
+          <tr><td>Decoys touched</td><td>192.0.2.40 (UPS-RACK2, apc-ups)</td></tr>
+          <tr><td>TCP ports probed</td><td>sweep of 1-1024</td></tr>
+        </table>
+        <p class="foot">Full event log on the appliance, and syslog. One email per source, not one per packet.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="grid g2" style="align-items:center">
+      <div>
+        <div class="eyebrow">The problem</div>
+        <h2>Intruders look around before they strike. Almost nothing is watching.</h2>
+        <p>Someone who gets a foothold inside a network scans it, then tries default passwords on whatever answers: printers, UPS cards, hypervisors, out-of-band controllers. In a small business, the thing that notices is often an accident. A UPS card emailing "unauthorised FTP login attempt" can be the only alert in an entire intrusion.</p>
+        <p>Flytrap puts that tripwire on every VLAN on purpose. It costs nothing, it needs no tuning, and it cannot raise a false alarm from normal traffic, because there is no normal traffic.</p>
+      </div>
+      <div class="grid" style="gap:14px">
+        <div class="card"><h3>No baseline to learn</h3><p>Anything that touches a decoy is suspicious by definition: a port scan, a login, an SNMP query, a web request.</p></div>
+        <div class="card"><h3>One email, not a flood</h3><p>A full nmap sweep is thousands of packets. You get a single summary per source, with the ports, the services and every password tried.</p></div>
+        <div class="card"><h3>Built for the team of one</h3><p>No SIEM, no console to watch, no agents. It emails the alert mailbox you already read.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2>Import it, pick a disguise, wait.</h2>
+    <ol class="steps narrow" style="margin-top:24px">
+      <li><strong>Deploy the OVA</strong> in vCenter, or run the same disk on Hyper-V. One appliance can sit on several VLANs at once, with an adapter per VLAN or one trunk.</li>
+      <li><strong>Give each VLAN a decoy that belongs there.</strong> A printer on the user VLAN, a UPS card or an iDRAC on the server VLAN, a switch on network management. Copy your real naming scheme so the decoy blends in.</li>
+      <li><strong>Point it at your mail provider.</strong> A send-only API key for SendGrid, Brevo, Mailgun, Postmark, Resend, Mailjet or Amazon SES, and the mailbox that should hear about it. Syslog too, if you have somewhere to send it.</li>
+      <li><strong>Forget about it.</strong> It patches itself from Debian security updates. You hear from it only when something touches it.</li>
+    </ol>
+    <div class="grid g3" style="margin-top:32px">
+      <div class="card"><h3>One incident per source</h3><p>Every probe, login and request from an address joins one incident. The email goes when the source has been quiet for 45 seconds, or five minutes after it started, whichever comes first.</p></div>
+      <div class="card"><h3>Exploits called out</h3><p>Web decoys recognise real attack payloads (shell injection, traversal, Log4Shell, known CVE endpoints) and label them <strong>exploit attempt</strong>. Scanners checking whether an endpoint exists are labelled <strong>vulnerability probe</strong>.</p></div>
+      <div class="card"><h3>Your scanners stay quiet</h3><p>Whitelist your vulnerability scanner hosts. Their traffic is still logged and sent to syslog, but never emailed.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="decoys">
+  <div class="wrap">
+    <div class="eyebrow">Decoys</div>
+    <h2>Eleven disguises, each one convincing to nmap.</h2>
+    <p class="narrow">Each persona answers on the ports, with the banners, certificates and SNMP identity of the real device, so a service scan names it as the real thing. Logins never succeed and commands never run.</p>
+    <div class="grid g3" style="margin-top:24px">
+      <div class="card persona lure"><h3>HP LaserJet</h3><p class="ports">FTP &middot; Telnet &middot; HTTPS &middot; 9100 &middot; IPP &middot; SNMP</p><p>Enterprise M607 with Jetdirect banners and the embedded web server sign-in.</p></div>
+      <div class="card persona lure"><h3>APC UPS card</h3><p class="ports">FTP &middot; Telnet &middot; HTTP &middot; SNMP</p><p>AP9631 network management card on AOS 6.9.6. The classic lure.</p></div>
+      <div class="card persona"><h3>vCenter</h3><p class="ports">SSH &middot; HTTPS &middot; 5480 &middot; 902</p><p>vCenter 8 with the vSphere single sign-on page and appliance management.</p></div>
+      <div class="card persona"><h3>Windows server</h3><p class="ports">SMB2 &middot; RDP/NLA &middot; WinRM &middot; RPC</p><p>Server 2022. Captures <code>DOMAIN\user</code> and workstation names from NTLM.</p></div>
+      <div class="card persona"><h3>Linux server</h3><p class="ports">SSH &middot; SMB2 &middot; RDP</p><p>A Debian file server running OpenSSH 9.2.</p></div>
+      <div class="card persona"><h3>Dell iDRAC9</h3><p class="ports">SSH &middot; HTTPS &middot; Redfish &middot; SNMP</p><p>Login page, Redfish API and service tag. Intruders hunt BMCs for console access.</p></div>
+      <div class="card persona"><h3>HPE iLO 5</h3><p class="ports">SSH &middot; HTTPS &middot; Redfish &middot; SNMP</p><p>iLO 5 2.81 on a ProLiant DL360 Gen10, JSON login API included.</p></div>
+      <div class="card persona"><h3>Cisco Catalyst</h3><p class="ports">SSH &middot; Telnet &middot; HTTP &middot; Smart Install &middot; SNMP</p><p>2960-X on IOS 15.2. Any Smart Install connection is flagged.</p></div>
+      <div class="card persona"><h3>UniFi controller</h3><p class="ports">SSH &middot; 8080 &middot; 8443</p><p>Self-hosted UniFi Network application, with its default certificate.</p></div>
+      <div class="card persona"><h3>Zyxel USG FLEX</h3><p class="ports">SSH &middot; HTTPS &middot; SNMP</p><p>USG FLEX 100 web login, with the well-known ZTP endpoint to tempt exploit kits.</p></div>
+      <div class="card persona"><h3>Juniper SRX</h3><p class="ports">SSH &middot; HTTPS &middot; SNMP</p><p>SRX300 on Junos 21.4 with the J-Web login.</p></div>
+    </div>
+    <p class="muted" style="margin-top:22px">Captured: usernames and passwords over FTP, Telnet, SSH, web forms, HTTP Basic and JSON logins; NTLM identities over SMB and RDP; SNMP community strings; print job commands but never their content.</p>
+  </div>
+</section>
+
+<section class="dark">
+  <div class="wrap">
+    <div class="grid g2" style="align-items:center">
+      <div>
+        <div class="eyebrow">Safe to be attacked</div>
+        <h2>A honeypot exists to be poked. It should hold nothing worth stealing.</h2>
+        <p class="muted">That is why Flytrap sends mail through a transactional mail API with a send-only key, and never through SMTP, Microsoft 365 or Google Workspace. A mailbox password or a tenant-wide Mail.Send permission stored on a decoy would be a credential leak waiting to happen. A send-only API key can be scoped and revoked on its own, without touching anyone's mailbox.</p>
+        <p class="muted">The rest of the appliance is built the same way: assume someone will try to break it.</p>
+      </div>
+      <div class="card">
+        <ul class="ticks" style="margin:0">
+          <li><strong>No real services on the decoys.</strong> Every decoy is a Python stub in one sandboxed process, running unprivileged with a read-only OS.</li>
+          <li><strong>Default-deny egress.</strong> The appliance can reach DNS, NTP, syslog, Debian updates and your mail API, and nothing else. Anything it tries to send beyond that raises an alert of its own.</li>
+          <li><strong>Admin SSH kept apart.</strong> Key only, on its own port, only from your admin addresses, only on the management interface.</li>
+          <li><strong>Patched daily.</strong> Debian 12 security updates apply automatically, with a reboot at a time you choose when the kernel changes.</li>
+          <li><strong>Unique per copy.</strong> Host keys, machine ID and config are created on first boot, never shipped in the image.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="eyebrow">Install</div>
+    <h2>One OVA. One afternoon. Free.</h2>
+    <p class="narrow">Flytrap ships as a ready-built Debian 12 appliance. Configure it through vApp properties in vCenter, guestinfo keys on standalone ESXi, or a small config ISO on Hyper-V.</p>
+    <div class="grid g3" style="margin-top:24px">
+      <div class="card"><h3>VMware vSphere</h3><p>Deploy OVF Template, map the decoy network to a port group and fill in the properties. ESXi 6.7 and later.</p></div>
+      <div class="card"><h3>Standalone ESXi</h3><p>Set <code>guestinfo.flytrap.*</code> options on the VM, or attach a config ISO for the first boot.</p></div>
+      <div class="card"><h3>Hyper-V</h3><p>The same disk runs as a Generation 1 VM. A build script makes the VHDX and config ISO, and a PowerShell script creates the VM.</p></div>
+    </div>
+    <ol class="steps narrow" style="margin-top:28px">
+      <li><strong>Download and deploy</strong> the OVA from the latest release.</li>
+      <li><strong>Set the decoys and the mail key,</strong> then power on. The console shows the interfaces, the personas and any config problems.</li>
+      <li><strong>Prove it.</strong> Send a test email from the appliance, then scan a decoy from a workstation. One email should arrive about a minute later.</li>
+    </ol>
+    <pre class="cmd">ssh -p 22222 ftadmin@&lt;decoy-ip&gt; sudo flytrap-test-email
+nmap -sS -sV &lt;decoy-ip&gt;     # then expect one email, with the ports and services it touched</pre>
+    <div class="btns"><a class="btn btn-dark" href="https://github.com/ayrshirepixels/Flytrap/releases/latest">Download the appliance (OVA)</a><a class="btn btn-outline" href="https://github.com/ayrshirepixels/Flytrap#deploy">Deployment guide</a><a class="btn btn-outline" href="https://github.com/ayrshirepixels/Flytrap#build">Build it yourself</a></div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap grid g2">
+    <div>
+      <div class="eyebrow">What it is not</div>
+      <ul class="ticks crosses">
+        <li><strong>Not a high-interaction honeypot.</strong> A careful attacker who completes a TLS handshake or reads the SSH algorithms can tell it is a decoy. By then the tripwire has fired.</li>
+        <li><strong>Not a firewall or an IDS.</strong> It watches only the traffic sent to it. That is the point: there should be none.</li>
+        <li><strong>Not a log platform.</strong> It sends to your syslog server and keeps a local event log for 90 days.</li>
+        <li><strong>Not a reason to skip patching.</strong> It tells you someone is inside. It does not keep them out.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="eyebrow">Built for</div>
+      <ul class="ticks">
+        <li>The IT manager or sole sysadmin at a small or medium organisation, with no security operations centre.</li>
+        <li>Networks with VLANs for servers, users, voice and management, where a scan from the wrong place should never go unnoticed.</li>
+        <li>Managed service providers who want a cheap early warning in every client's network.</li>
+        <li>Anyone who has wondered whether they would know if someone was already inside.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="contribute">
+  <div class="wrap grid g2" style="align-items:center">
+    <div>
+      <div class="eyebrow">Get involved</div>
+      <h2>Help make it better.</h2>
+      <p class="muted">Flytrap is new, open and free. It has been tested under QEMU and Hyper-V, but not yet on many real networks. A sysadmin who deploys it and says what gave the decoy away is worth as much as a pull request.</p>
+      <div class="btns"><a class="btn btn-amber" href="mailto:hello@ayrshirepixels.co.uk?subject=Flytrap">Get in touch</a><a class="btn btn-outline" href="https://github.com/ayrshirepixels/Flytrap/issues">Report an issue</a></div>
+    </div>
+    <div class="card">
+      <ul class="ticks" style="margin:0">
+        <li><strong>Try it on real vSphere.</strong> Import on vCenter and standalone ESXi, and tell us how the properties came through.</li>
+        <li><strong>Fool a scanner.</strong> Point your own tools at a decoy and report anything that does not look like the real device.</li>
+        <li><strong>Add a persona</strong> for kit that intruders go looking for in your corner of the world.</li>
+        <li><strong>Improve the rest:</strong> documentation, more mail providers, packaging for other hypervisors.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="index.html"><img src="assets/logo.svg" alt=""><span class="word">FLYTR<em>A</em>P</span></a>
+      <p style="margin-top:10px">Quiet until touched. Then it tells you.<br>Open source under the AGPL-3.0. An Ayrshire Pixels project. <a href="https://github.com/ayrshirepixels/Flytrap">GitHub</a> &middot; <a href="mailto:hello@ayrshirepixels.co.uk">hello@ayrshirepixels.co.uk</a></p>
+      <p>Also from Ayrshire Pixels: <a href="https://www.ayrshirepixels.co.uk/vulnverdict/"><strong>VulnVerdict</strong></a>, plain-words vulnerability triage for teams of one.</p>
+    </div>
+    <p class="attr"><strong>Notice.</strong> Flytrap is provided without warranty and without liability for loss arising from its use. Deploy it only on networks you are responsible for. Captured passwords may be real ones typed by mistake: protect the alert mailbox and syslog store accordingly. Product names used to describe the decoys are trademarks of their owners; Flytrap is not affiliated with or endorsed by them.</p>
+  </div>
+</footer>
+</body>
+</html>

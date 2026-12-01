@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Flytrap">
+  <!-- Flytrap mark, for dark backgrounds. Same system as the VulnVerdict mark:
+       light line work, one filled half, amber accent, the shared stand. -->
+  <!-- left lobe: filled -->
+  <path d="M60 88 C30 90 12 66 19 32 C38 40 54 58 60 88 Z" fill="#F5F7FA"/>
+  <!-- right lobe: outline -->
+  <path d="M60 88 C90 90 108 66 101 32 C82 40 66 58 60 88 Z" fill="none" stroke="#F5F7FA" stroke-width="5.5" stroke-linejoin="round"/>
+  <!-- trigger hairs along the open rims -->
+  <g stroke="#F5F7FA" stroke-width="3.5" stroke-linecap="round">
+    <path d="M21 34 L23 21 M29 38 L33 26 M37 43 L43 32 M45 50 L52 41 M51 59 L59 52"/>
+    <path d="M99 34 L97 21 M91 38 L87 26 M83 43 L77 32 M75 50 L68 41 M69 59 L61 52"/>
+  </g>
+  <!-- stand: shared with VulnVerdict -->
+  <rect x="57" y="88" width="6" height="19" fill="#F5F7FA"/>
+  <rect x="42" y="107" width="36" height="6" rx="2" fill="#F5F7FA"/>
+  <!-- the fly -->
+  <ellipse cx="60" cy="30" rx="5" ry="6.5" fill="#FF9F0A"/>
+  <path d="M55 27 C47 18 43 25 50 31 M65 27 C73 18 77 25 70 31" stroke="#FF9F0A" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>
