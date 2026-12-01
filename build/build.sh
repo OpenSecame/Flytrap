@@ -43,6 +43,6 @@ VMDK="$OUT/tmp-disk.vmdk"
 qemu-img convert -p -O vmdk -o subformat=streamOptimized,adapter_type=lsilogic "$QCOW" "$VMDK"
 python3 make_ova.py --vmdk "$VMDK" --capacity-bytes "$CAP" --version "$VERSION" \
     --out "$OUT/Flytrap-$VERSION.ova"
-sha256sum "$OUT/Flytrap-$VERSION.ova" > "$OUT/Flytrap-$VERSION.ova.sha256"
+(cd "$OUT" && sha256sum "Flytrap-$VERSION.ova" > "Flytrap-$VERSION.ova.sha256")   # bare name: sha256sum -c works after download
 rm -rf output/qemu
 echo "built $OUT/Flytrap-$VERSION.ova"
