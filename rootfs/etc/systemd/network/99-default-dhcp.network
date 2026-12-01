@@ -1,0 +1,8 @@
+# Used only until flytrap-apply writes the real configuration.
+[Match]
+Type=ether
+
+[Network]
+DHCP=ipv4
+LinkLocalAddressing=no
+IPv6AcceptRA=no

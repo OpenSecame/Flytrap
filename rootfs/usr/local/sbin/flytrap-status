@@ -1,0 +1,8 @@
+#!/bin/sh
+# Quick health view for the admin.
+echo "== config";      PYTHONPATH=/opt/flytrap python3 -m flytrap --check
+echo "== service";     systemctl --no-pager --lines=0 status flytrap | sed -n '1,4p'
+echo "== listeners";   ss -lntup | grep -v '127.0.0' | sed 1d
+echo "== allow sets";  nft list set inet flytrap mailapi4 2>/dev/null | grep -E 'elements|timeout' | head -3
+echo "== spooled (unsent) alerts: $(ls /var/lib/flytrap/outbox 2>/dev/null | wc -l)"
+echo "== last 10 events"; tail -n 10 /var/log/flytrap/events.jsonl 2>/dev/null | cut -c1-220

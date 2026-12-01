@@ -1,0 +1,10 @@
+/var/log/flytrap/events.jsonl {
+    daily
+    rotate 90
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    su flytrap flytrap
+}

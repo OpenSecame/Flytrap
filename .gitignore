@@ -1,0 +1,22 @@
+# build outputs (attach images to GitHub releases instead)
+/dist/
+build/output/
+build/packer_cache/
+packer_cache/
+*.ova
+*.vmdk
+*.vhdx
+*.qcow2
+*.iso
+__pycache__/
+*.pyc
+
+# secrets and real configs never go in git
+mail.key
+*.key
+flytrap.toml
+!rootfs/etc/flytrap/flytrap.toml.example
+
+# private notes, lab configs, test harness (anchored: rootfs/usr/local/ must stay tracked)
+/local/
+/HANDOVER.md

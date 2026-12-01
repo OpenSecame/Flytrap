@@ -1,0 +1,6 @@
+#!/bin/sh
+# Send one test message through the configured mail provider, key and recipients.
+set -e
+[ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
+FLYTRAP_MAIL_KEY="$(cat /etc/flytrap/mail.key 2>/dev/null)" \
+PYTHONPATH=/opt/flytrap exec python3 -m flytrap --test-email "$@"

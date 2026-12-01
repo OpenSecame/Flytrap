@@ -1,0 +1,75 @@
+# /etc/flytrap/flytrap.toml: full example. After editing run: sudo flytrap-apply
+# First boot writes this file from the OVF properties; edit it for anything the properties cannot express.
+# Addresses below are documentation ranges (RFC 5737): replace them with your own.
+
+[appliance]
+organisation = "Acme Widgets Ltd"    # shown in alerts; derives domain/dns_domain when those are blank
+hostname = "UPS-03"                  # banners, SNMP sysName, TLS cert, NTLM computer name
+# domain = "ACME"                    # NetBIOS domain in SMB/RDP NTLM challenges (default: from organisation)
+# dns_domain = "ad.acme.example"     # DNS domain the decoys announce (default: from organisation)
+dns_servers = ["192.0.2.10"]         # required (resolves the mail provider's API host)
+ntp_servers = ["192.0.2.10"]
+apt_proxy = ""                       # "http://192.0.2.30:3128" to send updates through a proxy
+reboot_time = "03:30"                # reboot after kernel updates
+
+[management]
+interface = "nic1"                   # which interface carries admin SSH (and the default route)
+# address = "192.0.2.150/24"         # only for a dedicated management adapter (not a decoy)
+# gateway = "192.0.2.1"
+admin_ips = ["192.0.2.50/32"]        # who may reach admin SSH
+ssh_port = 22222
+ssh_authorized_keys = ["ssh-ed25519 AAAA... admin@jumphost"]
+# console_password_hash = "$6$..."   # optional; ftadmin console login. Never a plain password.
+
+[alerts]
+provider = "sendgrid"                # sendgrid | brevo | mailgun | postmark | resend | mailjet | ses
+recipients = ["it-alerts@example.com"]       # required
+sender = "flytrap@example.com"       # required: verified with the provider (key goes in /etc/flytrap/mail.key)
+# sender_name = "Flytrap (Acme)"     # default: "Flytrap (<organisation>)"
+# region = "eu"                      # mailgun: eu | us; ses: AWS region such as eu-west-2
+# mailgun_domain = "mg.example.com"  # mailgun only; default = the sender's domain
+quiet_seconds = 45                   # send once the source has been quiet this long...
+max_hold_seconds = 300               # ...or this long after its first packet
+cooldown_seconds = 3600              # then one follow-up digest per hour while it keeps going
+max_emails_per_hour = 30             # global cap
+portscan_ports = 4                   # distinct ports within portscan_window = port scan
+portscan_window = 60
+alert_on_outbound_block = true       # email if the appliance itself tries to reach out
+show_passwords = true
+
+[syslog]
+host = "192.0.2.20"                  # blank = off
+port = 514
+protocol = "udp"                     # udp | tcp
+
+[whitelist]
+sources = ["192.0.2.60/32"]          # your vulnerability scanners: logged, never emailed
+syslog = true
+
+[detection]
+snmp_communities = ["public"]        # communities that get an answer (all are logged)
+ignore_udp_ports = [67, 68, 137, 138, 1900, 5353, 5355]
+store_ntlm_hashes = false            # true = keep NetNTLMv2 responses in /var/lib/flytrap/ntlm_hashes.txt
+# ftp_allow_anonymous = true         # override the persona default
+
+# One [[interface]] per decoy. name: nicN = Nth vNIC, nicN.VID = 802.1Q sub-interface on a trunk vNIC.
+# match_mac = "00:50:56:..." pins an entry to a specific vNIC instead of its position.
+[[interface]]
+name = "nic1"
+persona = "apc-ups"                  # hp-laserjet | apc-ups | vcenter | linux-server | windows-server
+address = "192.0.2.246/24"           # static strongly preferred; "dhcp" only on the management interface
+gateway = "192.0.2.1"
+mac = "00:c0:b7:5e:21:9a"            # optional OUI match; needs port group MAC changes + forged transmits
+hostname = ""                        # per-interface override of appliance.hostname
+label = "Server VLAN"                # shown in alerts
+disable = []                         # e.g. ["telnet", "443"]
+
+[[interface]]
+name = "nic2"
+persona = "linux-server"
+address = "198.51.100.20/24"
+gateway = "198.51.100.1"
+hostname = "app-02.corp.local"
+label = "DMZ VLAN"
+domain = "WORKGROUP"                 # per-interface override of the announced domains
+dns_domain = "dmz.local"

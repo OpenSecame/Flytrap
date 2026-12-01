@@ -1,0 +1,5 @@
+# Everything here runs on Debian: keep LF endings even in a Windows checkout.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.woff2 binary

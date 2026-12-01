@@ -1,0 +1,15 @@
+[Unit]
+Description=Flytrap configuration (OVF properties / guestinfo / CD-ROM) and apply
+DefaultDependencies=no
+After=local-fs.target systemd-udev-trigger.service
+Wants=network-pre.target
+Before=network-pre.target systemd-networkd.service nftables.service ssh.service flytrap.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/flytrap-firstboot
+RemainAfterExit=yes
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Store the mail provider API key, restart Flytrap and send a test email.
+#   sudo flytrap-set-key                       prompts (input hidden)
+#   <key-file> | ssh ... sudo flytrap-set-key  reads it from stdin (handy when the terminal can't paste)
+# Mailjet and SES keys are entered as ID:SECRET on one line.
+set -eu
+[ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
+if [ -t 0 ]; then
+    read -r -s -p "Mail API key (input hidden): " key
+    echo
+else
+    key="$(head -c 4096)"
+fi
+key="${key//[$'\r\n\t ']/}"
+key="${key#$'\xef\xbb\xbf'}"          # strip a UTF-8 BOM (Notepad / PowerShell)
+[ -n "$key" ] || { echo "No key received; nothing changed."; exit 1; }
+umask 077
+printf '%s\n' "$key" > /etc/flytrap/mail.key
+unset key
+chown root:root /etc/flytrap/mail.key
+chmod 600 /etc/flytrap/mail.key
+echo "Key stored ($(($(stat -c %s /etc/flytrap/mail.key) - 1)) characters). Restarting Flytrap and sending a test email..."
+systemctl restart flytrap
+exec /usr/local/sbin/flytrap-test-email
