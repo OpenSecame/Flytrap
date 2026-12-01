@@ -473,5 +473,6 @@ blacklisted, and the journal is persistent.
 ## Licence
 
 Flytrap is free software under the [GNU Affero General Public License v3.0](LICENSE). It is
-provided without warranty. An [Ayrshire Pixels](https://www.ayrshirepixels.co.uk/) project, from
+provided without warranty. Website: [ayrshirepixels.github.io/Flytrap](https://ayrshirepixels.github.io/Flytrap/). An
+[Ayrshire Pixels](https://www.ayrshirepixels.co.uk/) project, from
 the same stable as [VulnVerdict](https://github.com/ayrshirepixels/VulnVerdict).
