@@ -350,6 +350,50 @@ class ApplianceTests(unittest.TestCase):
             r = subprocess.run(["nft", "-c", "-f", chk], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_nics_pinned_by_mac_survive_a_hot_add(self):
+        self.assertEqual(appliance.apply(boot=True, nics=self.nics), 0)
+        pins = json.loads(self.read("etc/flytrap/nicmap.json"))
+        self.assertEqual(pins, {"nic1": "00:50:56:aa:00:01", "nic2": "00:50:56:aa:00:02"})
+        # a hot-added adapter lands in a lower PCI slot, so by order alone it would become nic2
+        added = ("ens161", "/sys/devices/pci0000:00/0000:00:15.1/0000:04:00.0", "00:50:56:aa:00:03")
+        nics = sorted(self.nics + [added], key=lambda t: t[1])
+        self.assertEqual(appliance.apply(boot=True, nics=nics), 0)
+        rt = json.loads(self.read("etc/flytrap/runtime.json"))["devices"]
+        self.assertEqual(rt["nic1.40"], "ens160.40")
+        self.assertEqual(rt["nic2"], "ens192")
+
+    def test_resolve_devices_pins(self):
+        nics = [("a", "1", "00:00:5e:00:53:01"), ("b", "2", "00:00:5e:00:53:02"),
+                ("c", "3", "00:00:5e:00:53:03")]
+        cfg = {"management": {"interface": "nic1"},
+               "interface": [{"name": "nic1"}, {"name": "nic2"}, {"name": "nic3.30"},
+                             {"name": "nic4", "match_mac": "00:00:5E:00:53:02"},
+                             {"name": "nic4.50"}]}
+        pins = {"nic1": "00:00:5e:00:53:03", "nic2": "00:00:5e:00:53:99"}   # nic2's adapter is gone
+        dev = appliance.resolve_devices(cfg, nics, pins)
+        self.assertEqual(dev["nic1"], "c")            # pinned
+        self.assertEqual(dev["nic4"], "b")            # explicit match_mac wins
+        self.assertEqual(dev["nic4.50"], "b.50")      # VLAN child follows the explicit parent
+        self.assertEqual(dev["nic2"], "a")            # slot 2 taken, so the first free adapter
+        self.assertNotIn("nic3.30", dev)              # no adapter left
+        self.assertEqual(pins["nic2"], "00:00:5e:00:53:01")
+
+    def test_firewall_restart_refills_allow_list(self):
+        from flytrap import upgrade
+        name = "flytrap-allowrefill.service"
+        rel = "etc/systemd/system/" + name
+        with open(os.path.join(HERE, "..", "rootfs", rel)) as fh:
+            text = fh.read()
+        for line in ("PartOf=nftables.service", "ReloadPropagatedFrom=nftables.service", "RemainAfterExit=yes",
+                     "WantedBy=nftables.service",
+                     "ExecStart=/bin/systemctl --no-block restart flytrap-dnsallow.service",
+                     "ExecReload=/bin/systemctl --no-block restart flytrap-dnsallow.service"):
+            self.assertIn(line, text)
+        self.assertTrue(upgrade.path_ok(rel))          # an update bundle can carry it
+        self.assertIn(name, upgrade.ENABLE)
+        with open(os.path.join(HERE, "..", "provision", "provision.sh")) as fh:
+            self.assertIn(name, fh.read())
+
     def test_ovf_properties_to_toml(self):
         props = appliance.props_from_ovf_xml("""<?xml version="1.0"?>
 <Environment xmlns="http://schemas.dmtf.org/ovf/environment/1" xmlns:oe="http://schemas.dmtf.org/ovf/environment/1">

@@ -51,7 +51,7 @@ Needs Linux or WSL2 with `/dev/kvm`, and internet access for the Debian netinst 
 sudo build/setup-wsl.sh        # Packer, QEMU, ISO tools; add --test for nmap, Trivy, Lynis and friends
 sudo usermod -aG kvm $USER     # then log out/in
 
-build/build.sh 1.2.0           # about 20 minutes; writes dist/Flytrap-1.2.0.ova (+ .sha256)
+build/build.sh 1.2.1           # about 20 minutes; writes dist/Flytrap-1.2.1.ova (+ .sha256)
 python3 -m unittest discover -s tests -v
 ```
 
@@ -98,7 +98,7 @@ build/make-hyperv.sh my-flytrap.toml [mail.key]   # writes dist/Flytrap-<ver>.vh
 
 ```powershell
 # elevated PowerShell on the Hyper-V host
-.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.2.0.vhdx -ConfigIso .\my-flytrap.iso
+.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.2.1.vhdx -ConfigIso .\my-flytrap.iso
 ```
 
 The script copies the disk, so `dist/` stays clean for the next VM. On the Default Switch, use
@@ -397,6 +397,10 @@ There are two ways, and they can be mixed:
 - **One vmxnet3 adapter per VLAN** (simplest), each on that VLAN's port group, for example
   `extra_interfaces = nic2,linux-server,198.51.100.20/24,198.51.100.1;nic3,apc-ups,203.0.113.20/24,203.0.113.1`.
   vSphere adapters 1 to 4 map to nic1 to nic4. Beyond four, use `match_mac` in the TOML.
+  From 1.2.1 each nicN is pinned to its adapter's MAC the first time it is applied
+  (`/etc/flytrap/nicmap.json`), so adding or hot-adding an adapter later cannot move existing
+  decoys onto other networks. A new nicN takes adapter N if that one is free, otherwise the first free adapter. An explicit
+  `match_mac` always wins; delete `nicmap.json` and run `sudo flytrap-apply` to re-pin from scratch.
 - **One trunk adapter** on a VLAN 4095 port group, with 802.1Q sub-interfaces in the guest. Set
   `vlan = 16` for the primary, plus `nic1.40,apc-ups,...;nic1.100,hp-laserjet,...`.
 
@@ -525,7 +529,7 @@ blacklisted, and the journal is persistent.
 | Task | Command |
 |---|---|
 | Health | `sudo flytrap-status` |
-| Change config | edit `/etc/flytrap/flytrap.toml`, then `sudo flytrap-apply` |
+| Change config | edit `/etc/flytrap/flytrap.toml`, then `sudo flytrap-apply` (applies network changes live from 1.2.1; before that, reboot or `sudo systemctl restart systemd-networkd`) |
 | Set or rotate the mail API key | `sudo flytrap-set-key` (prompts with input hidden, restarts, sends a test email). If your terminal can't paste into a hidden prompt, pipe it in from a file: `Get-Content -Raw key.txt \| ssh -p 22222 ftadmin@<ip> sudo flytrap-set-key` |
 | Live events | `sudo tail -f /var/log/flytrap/events.jsonl` or `journalctl -u flytrap -f` |
 | Check config | `PYTHONPATH=/opt/flytrap python3 -m flytrap --check` |
@@ -556,8 +560,8 @@ fails.
 **Over SSH.**
 1. Download both files from the release page.
 2. Copy them to the appliance over admin SSH:
-   `scp -P 22222 flytrap-update-1.2.0.tar.gz* ftadmin@<ip>:`
-3. Run `sudo flytrap-upgrade flytrap-update-1.2.0.tar.gz`.
+   `scp -P 22222 flytrap-update-1.2.1.tar.gz* ftadmin@<ip>:`
+3. Run `sudo flytrap-upgrade flytrap-update-1.2.1.tar.gz`.
 
 The upgrader:
 - checks the signature against the release key the appliance shipped with
@@ -588,8 +592,8 @@ sudo mount -o ro /dev/sr0 /mnt && sudo sh /mnt/install.sh; sudo umount /mnt
 Or, with the bundle copied over by SCP, run the upgrader that is inside it:
 
 ```
-tar -xzf flytrap-update-1.2.0.tar.gz flytrap-update/upgrade.py
-sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.2.0.tar.gz
+tar -xzf flytrap-update-1.2.1.tar.gz flytrap-update/upgrade.py
+sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.2.1.tar.gz
 ```
 
 After that the appliance holds the release key and later upgrades are checked by signature.

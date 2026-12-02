@@ -241,26 +241,75 @@ def physical_nics() -> list[tuple[str, str, str]]:
     return sorted(out, key=lambda t: t[1])
 
 
-def resolve_devices(cfg: dict, nics=None) -> dict:
+def resolve_devices(cfg: dict, nics=None, pins=None) -> dict:
+    """Map logical names (nic1, nic2.40, ens192) to devices.
+
+    nicN means the Nth adapter, but adding an adapter can change the PCI order, which would move
+    decoys onto other networks. So the first time nicN is resolved its MAC goes into `pins`
+    ({"nic2": "00:50:56:..."}, saved by apply), and from then on nicN follows that MAC. An explicit
+    match_mac always wins. A pin whose MAC is gone (a replaced adapter or a clone) falls back to
+    the adapter order and is pinned afresh."""
     nics = physical_nics() if nics is None else nics
-    by_mac = {mac.lower(): name for name, _, mac in nics}
+    pins = {} if pins is None else pins
+    by_mac = {mac.lower(): name for name, _, mac in nics if mac}
+    mac_of = {name: mac.lower() for name, _, mac in nics}
     ordered = [n for n, _, _ in nics]
-    names = {i["name"] for i in cfg.get("interface", [])} | {cfg.get("management", {}).get("interface", "nic1")}
+    ifaces = cfg.get("interface", [])
+    names = {i["name"] for i in ifaces} | {cfg.get("management", {}).get("interface", "nic1")}
+    explicit = {i["name"]: i["match_mac"].lower() for i in ifaces if i.get("match_mac")}
+
+    claimed = {by_mac[m] for m in explicit.values() if m in by_mac}
+    parents = sorted({n.partition(".")[0] for n in names if n not in explicit},
+                     key=lambda s: (len(s), s))
+    positional = [n for n in parents if n.startswith("nic") and n[3:].isdigit() and n not in explicit]
+    parent_dev: dict[str, str] = {}
+    for n in positional:              # pinned first, so a new nicN cannot take a pinned adapter
+        dev = by_mac.get(pins.get(n, "").lower())
+        if dev and dev not in claimed:
+            parent_dev[n] = dev
+            claimed.add(dev)
+    for n in positional:
+        if n in parent_dev:
+            continue
+        idx = int(n[3:]) - 1
+        dev = ordered[idx] if 0 <= idx < len(ordered) else None
+        if dev in claimed:
+            dev = next((d for d in ordered if d not in claimed), None)
+        if dev:
+            parent_dev[n] = dev
+            claimed.add(dev)
+            if mac_of.get(dev):
+                pins[n] = mac_of[dev]
+
     devices = {}
     for lname in sorted(names):
         parent, _, vlan = lname.partition(".")
-        dev = None
-        match_mac = next((i.get("match_mac", "") for i in cfg.get("interface", []) if i["name"] == lname), "")
-        if match_mac:
-            dev = by_mac.get(match_mac.lower())
+        if lname in explicit:
+            dev = by_mac.get(explicit[lname])
+        elif parent in explicit:          # nic2.30 rides on an explicitly matched nic2
+            dev = by_mac.get(explicit[parent])
+        elif parent in parent_dev:
+            dev = parent_dev[parent]
         elif parent.startswith("nic") and parent[3:].isdigit():
-            idx = int(parent[3:]) - 1
-            dev = ordered[idx] if idx < len(ordered) else None
+            dev = None                # more nicN than adapters
         else:
             dev = parent  # literal device name
         if dev:
             devices[lname] = f"{dev}.{vlan}" if vlan else dev
     return devices
+
+
+def load_pins() -> dict:
+    try:
+        with open(p(ETC, "nicmap.json"), encoding="utf-8") as fh:
+            data = json.load(fh)
+        return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def save_pins(pins: dict) -> None:
+    write(p(ETC, "nicmap.json"), json.dumps(pins, indent=2, sort_keys=True) + "\n", 0o640)
 
 
 # ===================================================================== renderers
@@ -525,7 +574,11 @@ def apply(boot: bool = False, nics=None) -> int:
             cfg = tomllib.load(fh)
     except (OSError, tomllib.TOMLDecodeError) as exc:
         return config_error(f"{cfg_path}: {exc}")
-    devices = resolve_devices(cfg, nics)
+    pins = load_pins()
+    before = dict(pins)
+    devices = resolve_devices(cfg, nics, pins)
+    if pins != before:
+        save_pins(pins)
     key_path = p(ETC, "mail.key")
     problems = validate(cfg, devices, os.path.exists(key_path) and os.path.getsize(key_path) > 0)
 
@@ -605,9 +658,18 @@ def apply(boot: bool = False, nics=None) -> int:
         if not boot:
             # reload, not restart, wherever that is enough: restarting sshd or networkd from an admin
             # SSH session would cut the session off part-way through this script
-            sh("networkctl", "reload")
-            sh("networkctl", "reconfigure", *sorted(set(devices.values())))
+            # networkctl talks to networkd over D-Bus, which the image does not ship, so on the
+            # appliance it fails. Restarting networkd applies the files and keeps the links up.
+            r = sh("networkctl", "reload")
+            if r.returncode == 0:
+                r = sh("networkctl", "reconfigure", *sorted(set(devices.values())))
+            if r.returncode != 0:
+                r = sh("systemctl", "restart", "systemd-networkd")
+                if r.returncode != 0:
+                    print("WARNING: network changes not applied, reboot to apply them: "
+                          + (r.stderr or "").strip(), file=sys.stderr)
             sh("systemctl", "restart", "nftables")
+            sh("systemctl", "start", "flytrap-allowrefill.service")   # active, so it follows nftables
             sh("systemctl", "reload", "ssh")
             sh("systemctl", "start", "flytrap-dnsallow.service")
             sh("systemctl", "restart", "flytrap.service")

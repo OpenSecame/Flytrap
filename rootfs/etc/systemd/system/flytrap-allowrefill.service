@@ -1,0 +1,20 @@
+# Loading /etc/nftables.conf flushes the ruleset, which empties the dynamic allow sets that
+# flytrap-dnsallow fills. Without a refill the mailer is blocked (OUTBOUND BLOCKED alerts) until
+# the next timer run. This unit follows nftables: it starts with it (WantedBy), restarts with it
+# (PartOf) and reloads with it (ReloadPropagatedFrom), including restarts done by package
+# upgrades, and each time it queues a refill. restart, not start, so a refill caught part-way runs
+# again. --no-block: at boot the refill waits for the network without holding up the firewall.
+[Unit]
+Description=Refill flytrap outbound allow-list whenever the firewall is (re)loaded
+After=nftables.service
+PartOf=nftables.service
+ReloadPropagatedFrom=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/systemctl --no-block restart flytrap-dnsallow.service
+ExecReload=/bin/systemctl --no-block restart flytrap-dnsallow.service
+
+[Install]
+WantedBy=nftables.service

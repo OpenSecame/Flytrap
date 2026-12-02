@@ -100,7 +100,8 @@ def path_ok(rel: str) -> bool:
     return any(rel.startswith(pre) for pre in ALLOWED_PREFIXES)
 
 
-ENABLE = ["flytrap-firstboot.service", "flytrap.service", "flytrap-dnsallow.timer", "flytrap-upgrade-iso.service"]
+ENABLE = ["flytrap-firstboot.service", "flytrap.service", "flytrap-dnsallow.timer", "flytrap-upgrade-iso.service",
+          "flytrap-allowrefill.service"]
 ISO_MOUNT = "/run/flytrap-update-cd"
 BUNDLE_NAME = re.compile(r"flytrap-update-(\d+\.\d+\.\d+)\.tar\.gz")
 

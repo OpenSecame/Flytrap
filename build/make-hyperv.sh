@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 CFG="${1:?usage: $0 <flytrap.toml> [mail.key-file] [version]}"
 KEY="${2:-}"
-VER="${3:-1.2.0}"
+VER="${3:-1.2.1}"
 OVA="dist/Flytrap-$VER.ova"
 [ -f "$OVA" ] || { echo "missing $OVA: run build/build.sh first"; exit 1; }
 
