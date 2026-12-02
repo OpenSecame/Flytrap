@@ -24,7 +24,7 @@ D=$(cd "$(dirname "$0")" && pwd)
 B=$(ls "$D"/flytrap-update-*.tar.gz | tail -n 1)
 if [ -x /usr/local/sbin/flytrap-upgrade ] && [ -f /opt/flytrap/release-signers ]; then
     # 1.1.0 and later: checked against the release key the appliance already holds
-    exec /usr/local/sbin/flytrap-upgrade --iso "$@"
+    exec /usr/local/sbin/flytrap-upgrade --sig "$B.sig" "$@" "$B"
 fi
 # 1.0.x: no release key yet. The ISO itself is what you vouched for (its SHA-256 matched the release
 # page); this checks the bundle on it is intact, then installs it with the upgrader it carries.
