@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+# Upgrade Flytrap in place from a signed update bundle. See: flytrap-upgrade --help
+import sys
+sys.path.insert(0, "/opt/flytrap")
+from flytrap.upgrade import main
+sys.exit(main())

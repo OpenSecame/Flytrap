@@ -16,9 +16,14 @@ async def banner(conn: Conn):
     b = fill(conn.ctx.svc.get("banner", ""), conn.ctx.fill)
     if b:
         await conn.write(b)
-    data = await asyncio.wait_for(conn.reader.read(2048), 30)
+    data = await asyncio.wait_for(conn.reader.read(8192), 30)
     if data:
         conn.emit("data", bytes_=len(data), note=f"first bytes: {data[:48]!r}")
+        low = data.lower()
+        hit = next((name for marker, name in conn.ctx.svc.get("markers", []) if marker in low), None)
+        if hit:   # a payload, not just a connection (e.g. .NET deserialisation gadgets on a Veeam port)
+            conn.emit("exploit", severity="attempt", signature=hit, method="TCP", path=f"port {conn.dst_port}",
+                      body=data[:300].decode("latin-1", "replace"))
 
 
 async def ftp(conn: Conn):
@@ -69,6 +74,61 @@ async def ftp(conn: Conn):
             await conn.write("425 Can't open data connection\r\n")
         else:
             await conn.write("502 Command not implemented\r\n")
+
+
+async def smtp(conn: Conn):
+    """SMTP that wants authentication: captures AUTH PLAIN and AUTH LOGIN, relays nothing."""
+    import base64
+
+    def b64(s: str) -> str:
+        try:
+            return base64.b64decode(s.strip() + "==", validate=False).decode("latin-1")
+        except Exception:
+            return s
+    host = conn.ctx.fill["fqdn"]
+    await conn.write(fill(conn.ctx.svc.get("banner", "220 {fqdn} ESMTP"), conn.ctx.fill) + "\r\n")
+    for _ in range(30):
+        line = (await conn.readline(1024, 60)).decode("latin-1").strip()
+        cmd, _, arg = line.partition(" ")
+        cmd = cmd.upper()
+        if cmd in ("EHLO", "HELO"):
+            await conn.write(f"250-{host} Hello [{conn.src_ip}]\r\n250-SIZE 37748736\r\n250-PIPELINING\r\n"
+                             "250-DSN\r\n250-ENHANCEDSTATUSCODES\r\n250-AUTH NTLM LOGIN\r\n250-8BITMIME\r\n"
+                             "250-BINARYMIME\r\n250 CHUNKING\r\n" if cmd == "EHLO" else f"250 {host} Hello\r\n")
+        elif cmd == "AUTH":
+            mech, _, initial = arg.partition(" ")
+            mech = mech.upper()
+            if mech == "PLAIN":
+                if not initial:
+                    await conn.write("334 \r\n")
+                    initial = (await conn.readline(1024, 60)).decode("latin-1").strip()
+                parts = b64(initial).split("\x00")
+                conn.emit("login", username=parts[1] if len(parts) > 2 else "", password=parts[-1],
+                          extra="SMTP AUTH PLAIN")
+            elif mech == "LOGIN":
+                user = b64(initial) if initial else None
+                if user is None:
+                    await conn.write("334 VXNlcm5hbWU6\r\n")
+                    user = b64((await conn.readline(1024, 60)).decode("latin-1"))
+                await conn.write("334 UGFzc3dvcmQ6\r\n")
+                pw = b64((await conn.readline(1024, 60)).decode("latin-1"))
+                conn.emit("login", username=user, password=pw, extra="SMTP AUTH LOGIN")
+            else:
+                conn.emit("login", username="", password=None, extra=f"SMTP AUTH {mech[:20]}")
+            await asyncio.sleep(1)
+            await conn.write("535 5.7.3 Authentication unsuccessful\r\n")
+        elif cmd in ("MAIL", "RCPT", "DATA", "BDAT"):
+            conn.emit("data", note=f"SMTP {line[:100]}")
+            await conn.write("530 5.7.57 Client was not authenticated to send anonymous mail during MAIL FROM\r\n")
+        elif cmd == "QUIT":
+            await conn.write("221 2.0.0 Service closing transmission channel\r\n")
+            return
+        elif cmd in ("NOOP", "RSET"):
+            await conn.write("250 2.0.0 OK\r\n")
+        elif cmd == "STARTTLS":
+            await conn.write("454 4.7.0 TLS not available\r\n")
+        else:
+            await conn.write("500 5.3.3 Unrecognized command\r\n")
 
 
 def _strip_iac(data: bytes) -> bytes:

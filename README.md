@@ -5,7 +5,10 @@
 Flytrap is a low-interaction honeypot appliance: a Debian 12 VM (OVA for VMware vSphere, VHDX
 for Hyper-V) that pretends to be network kit or a server on one or more internal VLANs. That
 might be an HP printer, an APC UPS card, a Cisco switch, a Zyxel, Juniper or UniFi device, a Dell
-iDRAC or HPE iLO, a vCenter, or a Linux or Windows server. Nothing legitimate ever talks to it. Any
+iDRAC or HPE iLO, a vCenter, a Synology NAS, a Linux or Windows server, or (from 1.1.0) a VPN gateway
+or firewall (NetScaler, FortiGate, GlobalProtect, SonicWall), a phone system (Mitel MiCollab or Border
+Gateway, Cisco Unified CM), a Veeam backup server or an Exchange server: 21 personas in all. Nothing
+legitimate ever talks to it. Any
 connection, login attempt, SNMP query or port scan sends **one** summary email through a
 transactional mail API (SendGrid, Brevo, Mailgun, Postmark, Resend, Mailjet or Amazon SES),
 plus syslog.
@@ -29,10 +32,11 @@ commands. OpenCanary was considered and not used:
 | `build/build.sh` | Builds the OVA (Packer + QEMU/KVM, then VMDK + OVF + manifest into an OVA) |
 | `build/flytrap.pkr.hcl`, `build/http/preseed.pkrtpl.cfg` | Packer template and Debian unattended install |
 | `build/make_ova.py` | Writes the OVF descriptor (vApp properties) and packs the OVA |
+| `build/make_update.py` | Builds and signs the in-place update bundle for a release |
 | `provision/provision.sh` | Turns minimal Debian into the appliance (packages, users, hardening) |
 | `rootfs/` | Files copied into the image: daemon in `opt/flytrap`, units, sysctl, helper scripts |
 | `rootfs/etc/flytrap/flytrap.toml.example` | Every config option, commented |
-| `tests/test_offline.py` | Unit tests: alert dedup, SNMP, NTLM, config rendering, OVF |
+| `tests/test_offline.py` | Unit tests: alert dedup, SNMP, SIP, NTLM, personas, config rendering, OVF, upgrades |
 | `docs/brand/` | Logo, favicon, README banner, social preview, brand guide |
 | `local/` | Git-ignored: your own site notes and configs |
 
@@ -45,7 +49,7 @@ Needs Linux or WSL2 with `/dev/kvm`, and internet access for the Debian netinst 
 sudo build/setup-wsl.sh        # Packer, QEMU, ISO tools; add --test for nmap, Trivy, Lynis and friends
 sudo usermod -aG kvm $USER     # then log out/in
 
-build/build.sh 1.0.3           # about 20 minutes; writes dist/Flytrap-1.0.3.ova (+ .sha256)
+build/build.sh 1.1.0           # about 20 minutes; writes dist/Flytrap-1.1.0.ova (+ .sha256)
 python3 -m unittest discover -s tests -v
 ```
 
@@ -92,7 +96,7 @@ build/make-hyperv.sh my-flytrap.toml [mail.key]   # writes dist/Flytrap-<ver>.vh
 
 ```powershell
 # elevated PowerShell on the Hyper-V host
-.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.0.3.vhdx -ConfigIso .\my-flytrap.iso
+.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.1.0.vhdx -ConfigIso .\my-flytrap.iso
 ```
 
 The script copies the disk, so `dist/` stays clean for the next VM. On the Default Switch, use
@@ -287,6 +291,15 @@ itself; no SDK is needed.
 | `cisco-switch` | 22 (`Cisco-1.25`), 23 `User Access Verification`, 80 IOS HTTP (Basic auth), 4786 Smart Install, 161/udp | Catalyst 2960-X on IOS 15.2(7)E8 |
 | `juniper-srx` | 22, 80 (redirects to 443), 443 J-Web login, 161/udp | Juniper SRX300 on Junos 21.4 |
 | `synology-nas` | 22 OpenSSH 8.2, 139/445 SMB2 (Samba), 5000 and 5001 DSM sign-in and `/webapi` login API, 161/udp | Synology DS920+ on DSM 7.2 (SYNOLOGY-SYSTEM-MIB model, serial and version) |
+| `mitel-micollab` | 22, 80 (redirects to 443), 443 MiCollab end-user portal, AWV conferencing and MSL server-manager logins, 10074/udp (log only) | MiCollab 9.8 on Mitel Standard Linux |
+| `mitel-mbg` | 22, 443 server-manager login, 6801/6802 teleworker, SIP 5060 udp and tcp, 5061 TLS, 10074/udp (log only) | MiVoice Border Gateway 12 |
+| `citrix-netscaler` | 22, 80 (redirects to 443), 443 Gateway logon (`/logon/LogonPoint/`, `/vpn/index.html`), OpenID endpoint, 161/udp | NetScaler 14.1 Gateway (Citrix enterprise OID) |
+| `cisco-cucm` | 22, 80 and 8080 (redirect), 443 and 8443 CM Administration and Self Care logins, AXL (Basic auth), UDS, 6970 TFTP-over-HTTP, SIP 5060 udp and tcp, 5061, 2000 SCCP, 161/udp | Cisco Unified CM 14 |
+| `veeam-backup` | 135, 445 SMB2, 3389 RDP, 9443 Enterprise Manager login and REST API, 9401 Backup Service, 9392, 6160 | Veeam Backup & Replication 12 on Windows |
+| `fortigate` | 22, 80 (redirects to 443), 443 admin login (`/logincheck`) and SSL-VPN portal (`/remote/logincheck`), 161/udp | FortiGate 60F on FortiOS 7.2.8 (`xxxxxxxx-xxxxx` server header, Fortinet OIDs) |
+| `paloalto-globalprotect` | 22, 80 (redirects to 443), 443 GlobalProtect portal, `prelogin.esp` and PAN-OS management login, 161/udp | PA-440 on PAN-OS 10.2 |
+| `sonicwall` | 22, 80 (redirects to 443), 443 SonicOS 7 login, `/api/sonicos/` and SSL-VPN Virtual Office, 161/udp | SonicWall TZ370 on SonicOS 7.0.1 |
+| `exchange-owa` | 25 SMTP (AUTH captured), 80 (redirects to 443), 135, 443 OWA forms login, EWS, ActiveSync, MAPI and Autodiscover with NTLM, 445 | Exchange Server 2019 CU14 on IIS 10 |
 
 What each decoy captures:
 - **FTP, Telnet, SSH, web forms:** the username and password in clear.
@@ -308,6 +321,28 @@ What each decoy captures:
     yet attacking.
 - **Cisco Smart Install (4786):** any connection is flagged as a vulnerability probe. Nothing
   legitimate touches it once a switch is deployed, and it is scanned for CVE-2018-0171.
+- **SIP (5060 udp and tcp, 5061 TLS):** the method, From/To/Contact users and User-Agent of every
+  request. `OPTIONS` gets a 200 and `REGISTER`/`INVITE` a Digest challenge, like a real PBX; a
+  request carrying a digest is logged as a login with the digest response (never stored as a
+  password). Scanners such as SIPVicious (`friendly-scanner`) are flagged as probes. It never
+  proxies or relays, a reply is never bigger than its request, and replies are rate limited per
+  source, so it cannot be used for amplification.
+- **SMTP (Exchange persona):** `AUTH PLAIN` and `AUTH LOGIN` usernames and passwords. Mail is never
+  accepted or relayed.
+- **NTLM over HTTP (Exchange persona):** EWS, ActiveSync, MAPI and Autodiscover answer an NTLM or
+  Negotiate handshake with a real challenge, so the client sends `DOMAIN\user` and its workstation
+  name, as the SMB decoy does.
+- **Mitel TP-240 (10074/udp):** every datagram is logged as a probe for CVE-2022-26143, and the
+  `call.startblast` command as an attempt. Nothing is ever sent back.
+- **Veeam (9401, 9392, 6160):** touching 9401 is a probe for CVE-2023-27532; a credential-dump call
+  or .NET deserialisation gadget (CVE-2024-40711) in the payload is an attempt.
+- **Edge and UC signatures (1.1.0), attempts unless marked probe:** CitrixBleed (oversized Host on
+  the OpenID endpoint; a plain GET is a probe), NetScaler CVE-2023-3519 and CVE-2019-19781,
+  FortiOS CVE-2018-13379, CVE-2022-40684 (`Forwarded` / "Report Runner") and CVE-2024-21762, PAN-OS
+  CVE-2024-3400 and CVE-2024-0012 (`X-PAN-AUTHCHECK: off`), SonicWall Shellshock and SQL injection,
+  Exchange ProxyLogon, ProxyShell and ProxyNotShell, Mitel MiCollab CVE-2024-41713, CVE-2024-55550,
+  CVE-2024-47223 and CVE-2024-35286, and Cisco UCM UDS user enumeration and TFTP config harvesting
+  (probes).
 
 **Naming:** never put your organisation's name in a decoy hostname. Use the names the real devices
 carry. Printers and UPS cards usually keep the factory defaults: HP Jetdirect uses `NPI` plus the
@@ -320,8 +355,17 @@ Pick the persona that fits the VLAN:
 - **Network management VLANs:** `cisco-switch`, `unifi-controller`, `zyxel-usg` or `juniper-srx`.
   Match whatever kit you actually run.
 - **User and voice VLANs:** a printer.
-- **Storage and backup VLANs:** `synology-nas`. Ransomware crews hunt NAS boxes and backups before they encrypt.
-- **DMZs:** `linux-server` or `windows-server`, matching whatever really lives there.
+- **Storage and backup VLANs:** `synology-nas` or `veeam-backup`. Ransomware crews hunt NAS boxes
+  and backup servers, and delete the backups, before they encrypt.
+- **Voice VLANs and UC server networks:** `mitel-micollab`, `mitel-mbg` or `cisco-cucm`, matching
+  your phone system.
+- **Server VLANs where users reach mail:** `exchange-owa`. Intruders go after Exchange for
+  credentials and for a foothold with domain rights.
+- **Internal side of the edge, and DMZs:** `citrix-netscaler`, `fortigate`,
+  `paloalto-globalprotect` or `sonicwall`, matching your real gateway, or `linux-server` /
+  `windows-server` for whatever really lives there. Keep these decoys on internal and DMZ networks
+  only: the real products are hammered by bots on the internet, so an internet-facing decoy would
+  alert all day and tell you nothing.
 
 ### MAC OUIs
 
@@ -474,6 +518,53 @@ blacklisted, and the journal is persistent.
 | Set or rotate the mail API key | `sudo flytrap-set-key` (prompts with input hidden, restarts, sends a test email). If your terminal can't paste into a hidden prompt, pipe it in from a file: `Get-Content -Raw key.txt \| ssh -p 22222 ftadmin@<ip> sudo flytrap-set-key` |
 | Live events | `sudo tail -f /var/log/flytrap/events.jsonl` or `journalctl -u flytrap -f` |
 | Check config | `PYTHONPATH=/opt/flytrap python3 -m flytrap --check` |
+| Upgrade in place | `sudo flytrap-upgrade flytrap-update-X.Y.Z.tar.gz` (see below) |
+| Undo the last upgrade | `sudo flytrap-upgrade --rollback` |
+| Installed version | `flytrap-upgrade --version` |
+
+### Upgrading in place
+
+From 1.1.0, each release carries an update bundle beside the OVA:
+`flytrap-update-X.Y.Z.tar.gz` and its signature `flytrap-update-X.Y.Z.tar.gz.sig`. Installing it
+keeps the VM, its MAC addresses, configuration, mail key, TLS certificates and decoy SSH host keys
+exactly as they are; only Flytrap's own software changes.
+
+1. Download both files from the release page.
+2. Copy them to the appliance over admin SSH:
+   `scp -P 22222 flytrap-update-1.1.0.tar.gz* ftadmin@<ip>:`
+3. Run `sudo flytrap-upgrade flytrap-update-1.1.0.tar.gz`.
+
+The upgrader:
+- checks the signature against the release key the appliance shipped with
+  (`/opt/flytrap/release-signers`), and refuses anything unsigned, re-signed or altered;
+- refuses to install the same or an older version unless you pass `--force`;
+- backs up every file it will replace (the last two backups are kept in
+  `/var/lib/flytrap-upgrade`);
+- installs the new files, then runs `flytrap-apply`, which re-renders the firewall, sshd and
+  network files from your unchanged `flytrap.toml` and restarts the service;
+- checks the service stays up, and puts the previous version back on its own if it does not.
+
+`sudo flytrap-upgrade --rollback` restores the version before the last upgrade at any time.
+
+The appliance never downloads anything itself, so its outbound firewall stays as tight as before.
+Debian packages, including the kernel, keep updating through unattended-upgrades as they always
+have; `flytrap-upgrade` covers Flytrap's own code.
+
+**From 1.0.x (one time only).** 1.0.x has neither the upgrader nor the release key. Vouch for the
+bundle with its published SHA-256 (from the `.sha256` file on the release page) and run the
+upgrader that is inside it:
+
+```
+tar -xzf flytrap-update-1.1.0.tar.gz flytrap-update/upgrade.py
+sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.1.0.tar.gz
+```
+
+After that the appliance holds the release key and later upgrades are checked by signature.
+
+**Releasing (maintainers).** `python3 build/make_update.py --version X.Y.Z --sign <release key>`
+builds the bundle from the committed `rootfs/`, signs it with `ssh-keygen -Y sign -n
+flytrap-update` and checks the signature against `rootfs/opt/flytrap/release-signers`. Keep the
+private key off the build VM and out of the repository.
 
 ## Known limits
 

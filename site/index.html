@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Flytrap: an open-source honeypot appliance for small IT teams</title>
-  <meta name="description" content="Flytrap is a free, open-source (AGPL-3.0) honeypot appliance. One small VM pretends to be a printer, a UPS card, a switch or a server on your internal VLANs. Nothing legitimate ever talks to it, so the first scan or login attempt sends you one plain-words email.">
+  <meta name="description" content="Flytrap is a free, open-source (AGPL-3.0) honeypot appliance. One small VM pretends to be a printer, a UPS card, a switch, a VPN gateway, a phone system or a server on your internal VLANs. Nothing legitimate ever talks to it, so the first scan or login attempt sends you one plain-words email.">
   <meta property="og:title" content="Flytrap: quiet until touched, then it tells you">
   <meta property="og:description" content="A free, open-source honeypot appliance for the IT team with no security operations centre.">
   <meta property="og:image" content="assets/social.png">
@@ -87,7 +87,7 @@
       <li><strong>Deploy the OVA</strong> in vCenter, or run the same disk on Hyper-V. One appliance can sit on several VLANs at once, with an adapter per VLAN or one trunk.</li>
       <li><strong>Give each VLAN a decoy that belongs there.</strong> A printer on the user VLAN, a UPS card or an iDRAC on the server VLAN, a switch on network management. Copy your real naming scheme so the decoy blends in.</li>
       <li><strong>Point it at your mail provider.</strong> A send-only API key for SendGrid, Brevo, Mailgun, Postmark, Resend, Mailjet or Amazon SES, and the mailbox that should hear about it. Syslog too, if you have somewhere to send it.</li>
-      <li><strong>Forget about it.</strong> It patches itself from Debian security updates. You hear from it only when something touches it.</li>
+      <li><strong>Forget about it.</strong> It patches itself from Debian security updates, and new Flytrap releases install in place from a signed update bundle, keeping your settings. You hear from it only when something touches it.</li>
     </ol>
     <div class="grid g3" style="margin-top:32px">
       <div class="card"><h3>One incident per source</h3><p>Every probe, login and request from an address joins one incident. The email goes when the source has been quiet for 45 seconds, or five minutes after it started, whichever comes first.</p></div>
@@ -100,7 +100,7 @@
 <section class="alt" id="decoys">
   <div class="wrap">
     <div class="eyebrow">Decoys</div>
-    <h2>Twelve disguises, each one convincing to nmap.</h2>
+    <h2>Twenty-one disguises, each one convincing to nmap.</h2>
     <p class="narrow">Each persona answers on the ports, with the banners, certificates and SNMP identity of the real device, so a service scan names it as the real thing. Logins never succeed and commands never run.</p>
     <div class="grid g3" style="margin-top:24px">
       <div class="card persona lure"><h3>HP LaserJet</h3><p class="ports">FTP &middot; Telnet &middot; HTTPS &middot; 9100 &middot; IPP &middot; SNMP</p><p>Enterprise M607 with Jetdirect banners and the embedded web server sign-in.</p></div>
@@ -115,8 +115,17 @@
       <div class="card persona"><h3>Zyxel USG FLEX</h3><p class="ports">SSH &middot; HTTPS &middot; SNMP</p><p>USG FLEX 100 web login, with the well-known ZTP endpoint to tempt exploit kits.</p></div>
       <div class="card persona"><h3>Juniper SRX</h3><p class="ports">SSH &middot; HTTPS &middot; SNMP</p><p>SRX300 on Junos 21.4 with the J-Web login.</p></div>
       <div class="card persona"><h3>Synology NAS</h3><p class="ports">SSH &middot; SMB2 &middot; DSM 5000/5001 &middot; SNMP</p><p>DS920+ on DSM 7.2 with the DiskStation sign-in and login API. Ransomware crews go looking for the backups.</p></div>
+      <div class="card persona lure"><h3>NetScaler Gateway</h3><p class="ports">SSH &middot; HTTPS &middot; SNMP</p><p>Gateway logon page and OpenID endpoint. Spots CitrixBleed and the other NetScaler exploits.</p></div>
+      <div class="card persona"><h3>FortiGate</h3><p class="ports">SSH &middot; HTTPS &middot; SSL-VPN &middot; SNMP</p><p>60F on FortiOS 7.2 with the admin and SSL-VPN logins. Catches the traversal, auth-bypass and overflow exploits.</p></div>
+      <div class="card persona"><h3>GlobalProtect</h3><p class="ports">SSH &middot; HTTPS &middot; SNMP</p><p>PA-440 portal and management login. Flags CVE-2024-3400 and the PAN-OS auth bypass.</p></div>
+      <div class="card persona"><h3>SonicWall</h3><p class="ports">SSH &middot; HTTPS &middot; SSL-VPN &middot; SNMP</p><p>TZ370 on SonicOS 7 with the management API and Virtual Office login.</p></div>
+      <div class="card persona"><h3>Exchange OWA</h3><p class="ports">SMTP &middot; HTTPS &middot; EWS &middot; ActiveSync &middot; SMB2</p><p>Outlook web sign-in, NTLM on EWS and ActiveSync, SMTP AUTH. Spots ProxyLogon and ProxyShell.</p></div>
+      <div class="card persona"><h3>Veeam Backup</h3><p class="ports">Enterprise Manager &middot; 9401 &middot; SMB2 &middot; RDP</p><p>Backup &amp; Replication 12. Intruders delete backups first; any touch of the Backup Service is flagged.</p></div>
+      <div class="card persona"><h3>Mitel MiCollab</h3><p class="ports">SSH &middot; HTTPS &middot; 10074/udp</p><p>End-user portal and conferencing logins, with the MiCollab traversal and SQL injection exploits recognised.</p></div>
+      <div class="card persona"><h3>Mitel Border Gateway</h3><p class="ports">HTTPS &middot; SIP &middot; Teleworker &middot; 10074/udp</p><p>MiVoice Border Gateway with server-manager login and a PBX-style SIP listener.</p></div>
+      <div class="card persona"><h3>Cisco Unified CM</h3><p class="ports">HTTPS &middot; SIP &middot; SCCP &middot; TFTP &middot; SNMP</p><p>CM 14 admin and Self Care logins, AXL and UDS. Catches SIP sweeps and phone-config harvesting.</p></div>
     </div>
-    <p class="muted" style="margin-top:22px">Captured: usernames and passwords over FTP, Telnet, SSH, web forms, HTTP Basic and JSON logins; NTLM identities over SMB and RDP; SNMP community strings; print job commands but never their content.</p>
+    <p class="muted" style="margin-top:22px">Captured: usernames and passwords over FTP, Telnet, SSH, SMTP, web forms, HTTP Basic and JSON logins; NTLM identities over SMB, RDP and HTTP; SIP digest logins and scanner fingerprints; SNMP community strings; print job commands but never their content.</p>
   </div>
 </section>
 
@@ -136,6 +145,7 @@
           <li><strong>Admin SSH kept apart.</strong> Key only, on its own port, only from your admin addresses, only on the management interface.</li>
           <li><strong>Patched daily.</strong> Debian 12 security updates apply automatically, with a reboot at a time you choose when the kernel changes.</li>
           <li><strong>Unique per copy.</strong> Host keys, machine ID and config are created on first boot, never shipped in the image.</li>
+          <li><strong>Signed upgrades.</strong> <code>flytrap-upgrade</code> installs only bundles signed by the release key, backs up first and rolls back on its own if the new version does not come up.</li>
         </ul>
       </div>
     </div>

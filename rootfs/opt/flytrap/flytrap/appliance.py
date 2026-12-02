@@ -25,7 +25,9 @@ import xml.etree.ElementTree as ET
 ROOT = "/"
 ETC = "etc/flytrap"
 PERSONAS = ("hp-laserjet", "apc-ups", "vcenter", "linux-server", "windows-server",
-            "zyxel-usg", "unifi-controller", "dell-idrac", "hpe-ilo", "cisco-switch", "juniper-srx", "synology-nas")
+            "zyxel-usg", "unifi-controller", "dell-idrac", "hpe-ilo", "cisco-switch", "juniper-srx", "synology-nas",
+            "mitel-micollab", "mitel-mbg", "citrix-netscaler", "cisco-cucm", "veeam-backup", "fortigate",
+            "paloalto-globalprotect", "sonicwall", "exchange-owa")
 OVF_NS = "{http://schemas.dmtf.org/ovf/environment/1}"
 PROP_KEYS = ("hostname", "persona", "ip", "gateway", "mac", "vlan", "extra_interfaces", "dns", "ntp",
              "domain", "dns_domain", "mgmt", "admin_ips", "admin_ssh_port", "admin_ssh_key",

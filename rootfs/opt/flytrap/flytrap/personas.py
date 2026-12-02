@@ -14,6 +14,15 @@ APC_UPS = "Smart-UPS 3000 RM"
 SYNO_MODEL = "DS920+"
 SYNO_DSM = "DSM 7.2-72806"
 
+# payload markers (lower case) that turn a connection into an exploit attempt
+TP240_MARKERS = [(b"call.startblast", "Mitel TP-240 reflection trigger (CVE-2022-26143)"),
+                 (b"call.", "Mitel TP-240 test command (CVE-2022-26143)")]
+VEEAM_MARKERS = [(b"credentialsdbscope", "Veeam credential dump (CVE-2023-27532)"),
+                 (b"binaryformatter", "Veeam .NET deserialisation (CVE-2024-40711)"),
+                 (b"objectdataprovider", "Veeam .NET deserialisation (CVE-2024-40711)"),
+                 (b"typeconfusedelegate", "Veeam .NET deserialisation (CVE-2024-40711)"),
+                 (b"system.windows.data", "Veeam .NET deserialisation (CVE-2024-40711)")]
+
 PERSONAS: dict[str, dict] = {
     "hp-laserjet": {
         "title": HP_MODEL,
@@ -241,6 +250,179 @@ PERSONAS: dict[str, dict] = {
         "tls_subject": "/C=TW/L=Taipei/O=Synology Inc./OU=FQDN/CN=synology",
         "ttl_hint": 64,
     },
+    # ---------------------------------------------------------------- 1.1.0: edge, UC, backup, mail
+    "mitel-micollab": {
+        # MiCollab on Mitel Standard Linux: end-user portal, AWV conferencing, NuPoint, and the TP-240
+        # test port that was abused for DDoS reflection
+        "title": "MiCollab 9.8",
+        "services": [
+            {"type": "ssh", "port": 22, "version": "SSH-2.0-OpenSSH_7.4"},
+            {"type": "http", "port": 80, "site": "redirect-https"},
+            {"type": "https", "port": 443, "site": "micollab"},
+            {"type": "udplog", "port": 10074, "service": "mitel-tp240",
+             "signature": "Mitel TP-240 test port probe (CVE-2022-26143)", "markers": TP240_MARKERS},
+        ],
+        "server_header": "Apache",
+        "snmp": None,
+        "tls_subject": "/C=CA/ST=Ontario/L=Ottawa/O=Mitel Networks Corporation/OU=MSL/CN={fqdn}",
+        "ttl_hint": 64,
+    },
+    "mitel-mbg": {
+        # MiVoice Border Gateway: teleworker and SIP trunk edge, managed through MSL server-manager
+        "title": "MiVoice Border Gateway 12.0",
+        "services": [
+            {"type": "ssh", "port": 22, "version": "SSH-2.0-OpenSSH_7.4"},
+            {"type": "https", "port": 443, "site": "mitel-mbg"},
+            {"type": "banner", "port": 6801, "banner": ""},     # MiNet teleworker (SSL MiNet on 6802)
+            {"type": "banner", "port": 6802, "banner": ""},
+            {"type": "sip", "port": 5060, "proto": "udp", "agent": "Mitel-Border-GW"},
+            {"type": "sip", "port": 5060, "proto": "tcp", "agent": "Mitel-Border-GW"},
+            {"type": "sips", "port": 5061, "agent": "Mitel-Border-GW"},
+            {"type": "udplog", "port": 10074, "service": "mitel-tp240",
+             "signature": "Mitel TP-240 test port probe (CVE-2022-26143)", "markers": TP240_MARKERS},
+        ],
+        "server_header": "Apache",
+        "snmp": None,
+        "tls_subject": "/C=CA/ST=Ontario/L=Ottawa/O=Mitel Networks Corporation/OU=MSL/CN={fqdn}",
+        "ttl_hint": 64,
+    },
+    "citrix-netscaler": {
+        # NetScaler (Citrix ADC) Gateway: the remote-access front door behind CitrixBleed
+        "title": "NetScaler Gateway",
+        "services": [
+            {"type": "ssh", "port": 22, "version": "SSH-2.0-OpenSSH_8.8"},
+            {"type": "http", "port": 80, "site": "redirect-https"},
+            {"type": "https", "port": 443, "site": "netscaler"},
+            {"type": "snmp", "port": 161},
+        ],
+        "server_header": "",
+        "snmp": {
+            "sysDescr": "NetScaler NS14.1: Build 29.63.nc, Date: Jul 15 2024, 10:54:40   (64-bit)",
+            "sysObjectID": "1.3.6.1.4.1.5951.1",
+            "sysContact": "WebMaster (default)", "sysLocation": "POP (default)", "sysServices": 72,
+            "extra": {"1.3.6.1.4.1.5951.4.1.1.14.0": "{serial}"},     # sysHardwareSerialNumber
+        },
+        "tls_subject": "/C=US/ST=Florida/L=Ft. Lauderdale/O=Citrix ANG/OU=NS Internal/CN=default{serial}",
+        "ttl_hint": 255,
+    },
+    "cisco-cucm": {
+        # Unified Communications Manager: admin and Self Care logins, AXL, UDS, TFTP-over-HTTP, SIP, SCCP
+        "title": "Cisco Unified CM 14",
+        "services": [
+            {"type": "ssh", "port": 22, "version": "SSH-2.0-OpenSSH_7.4"},
+            {"type": "http", "port": 80, "site": "redirect-https"},
+            {"type": "http", "port": 8080, "site": "redirect-https"},
+            {"type": "https", "port": 443, "site": "cucm"},
+            {"type": "https", "port": 8443, "site": "cucm"},
+            {"type": "http", "port": 6970, "site": "cucm-tftp"},
+            {"type": "sip", "port": 5060, "proto": "udp", "agent": "Cisco-CUCM14.0"},
+            {"type": "sip", "port": 5060, "proto": "tcp", "agent": "Cisco-CUCM14.0"},
+            {"type": "sips", "port": 5061, "agent": "Cisco-CUCM14.0"},
+            {"type": "banner", "port": 2000, "banner": ""},     # SCCP (Skinny)
+            {"type": "snmp", "port": 161},
+        ],
+        "server_header": "",
+        "snmp": {
+            "sysDescr": ("Hardware:VMware, 2 Intel(R) Xeon(R) Gold 6248R CPU @ 3.00GHz, 8192 MB Memory: "
+                         "Software:UCOS 14.0.1.13900-155"),
+            "sysObjectID": "1.3.6.1.4.1.9.1.1348",
+            "sysContact": "", "sysLocation": "", "sysServices": 72,
+            "extra": {},
+        },
+        "tls_subject": "/C=US/ST=California/L=San Jose/O=Cisco/OU=UC/CN={fqdn}",
+        "ttl_hint": 64,
+    },
+    "veeam-backup": {
+        # Veeam Backup & Replication server with Enterprise Manager: backups are what ransomware
+        # crews delete first, and the Backup Service hands out stored credentials (CVE-2023-27532)
+        "title": "Veeam Backup & Replication 12",
+        "services": [
+            {"type": "banner", "port": 135, "banner": ""},
+            {"type": "smb", "port": 445, "flavour": "windows"},
+            {"type": "rdp", "port": 3389},
+            {"type": "https", "port": 9443, "site": "veeam-em"},
+            {"type": "banner", "port": 9401, "banner": "",
+             "signature": "Veeam Backup Service port touched (CVE-2023-27532 target)", "markers": VEEAM_MARKERS},
+            {"type": "banner", "port": 9392, "banner": "", "markers": VEEAM_MARKERS},
+            {"type": "banner", "port": 6160, "banner": "", "markers": VEEAM_MARKERS},
+        ],
+        "server_header": "Microsoft-IIS/10.0",
+        "snmp": None,
+        "tls_subject": "/CN=Veeam Backup Enterprise Manager",
+        "ttl_hint": 128,
+    },
+    "fortigate": {
+        "title": "FortiGate 60F",
+        "services": [
+            {"type": "ssh", "port": 22, "version": "SSH-2.0-sMkRWNbe"},   # FortiOS sends a random-looking ID
+            {"type": "http", "port": 80, "site": "redirect-https"},
+            {"type": "https", "port": 443, "site": "fortigate"},
+            {"type": "snmp", "port": 161},
+        ],
+        "server_header": "xxxxxxxx-xxxxx",                  # literally what FortiOS sends
+        "snmp": {
+            "sysDescr": "FortiGate-60F",
+            "sysObjectID": "1.3.6.1.4.1.12356.101.1.60",
+            "sysContact": "", "sysLocation": "", "sysServices": 78,
+            "extra": {"1.3.6.1.4.1.12356.101.4.1.1.0": "v7.2.8,build1639,240313 (GA.M)",   # fgSysVersion
+                      "1.3.6.1.4.1.12356.100.1.1.1.0": "{serial}"},                       # fnSysSerial
+        },
+        "tls_subject": "/C=US/ST=California/L=Sunnyvale/O=Fortinet/OU=FortiGate/CN={serial}",
+        "ttl_hint": 255,
+    },
+    "paloalto-globalprotect": {
+        "title": "PA-440",
+        "services": [
+            {"type": "ssh", "port": 22, "version": "SSH-2.0-OpenSSH_8.0"},
+            {"type": "http", "port": 80, "site": "redirect-https"},
+            {"type": "https", "port": 443, "site": "globalprotect"},
+            {"type": "snmp", "port": 161},
+        ],
+        "server_header": "",
+        "snmp": {
+            "sysDescr": "Palo Alto Networks PA-400 series firewall",
+            "sysObjectID": "1.3.6.1.4.1.25461.2.3.62",
+            "sysContact": "", "sysLocation": "", "sysServices": 76,
+            "extra": {"1.3.6.1.4.1.25461.2.1.2.1.1.0": "10.2.9-h1",    # panSysSwVersion
+                      "1.3.6.1.4.1.25461.2.1.2.1.3.0": "{serial}"},    # panSysSerialNumber
+        },
+        "tls_subject": "/CN={fqdn}",
+        "ttl_hint": 64,
+    },
+    "sonicwall": {
+        "title": "TZ370",
+        "services": [
+            {"type": "ssh", "port": 22, "version": "SSH-2.0-SonicWall"},
+            {"type": "http", "port": 80, "site": "redirect-https"},
+            {"type": "https", "port": 443, "site": "sonicwall"},
+            {"type": "snmp", "port": 161},
+        ],
+        "server_header": "SonicWALL",
+        "snmp": {
+            "sysDescr": "SonicWALL TZ 370 (SonicOS 7.0.1-5161)",
+            "sysObjectID": "1.3.6.1.4.1.8741.1",
+            "sysContact": "", "sysLocation": "", "sysServices": 78,
+            "extra": {"1.3.6.1.4.1.8741.2.1.1.2.0": "{serial}"},     # snwlSysSerialNumber
+        },
+        "tls_subject": "/C=US/ST=California/L=Milpitas/O=HTTPS Management Certificate for SonicWALL (self-signed)"
+                       "/CN=192.168.168.168",
+        "ttl_hint": 64,
+    },
+    "exchange-owa": {
+        # Exchange Server 2019 front end: OWA, EWS, ActiveSync and Autodiscover, plus SMTP
+        "title": "Exchange Server 2019",
+        "services": [
+            {"type": "smtp", "port": 25, "banner": "220 {fqdn} Microsoft ESMTP MAIL Service ready"},
+            {"type": "http", "port": 80, "site": "redirect-https"},
+            {"type": "banner", "port": 135, "banner": ""},
+            {"type": "https", "port": 443, "site": "exchange"},
+            {"type": "smb", "port": 445, "flavour": "windows"},
+        ],
+        "server_header": "Microsoft-IIS/10.0",
+        "snmp": None,
+        "tls_subject": "/CN={fqdn}",
+        "ttl_hint": 128,
+    },
     "windows-server": {
         "title": "Windows Server 2022",
         "services": [
@@ -275,6 +457,12 @@ def serial_for(hostname: str, persona: str) -> str:
         return f"CZJ{digits}{digest[3]}"[:10]
     if persona == "synology-nas":  # e.g. 2150PDN123456: year+week, model code, sequence
         return f"2{digits[0]}{digits[1]}0PDN{digits}"[:13]
+    if persona == "fortigate":     # e.g. FGT60FTK22091234
+        return f"FGT60FTK22{digits}"[:16]
+    if persona == "paloalto-globalprotect":
+        return f"0210010{digits}"[:12]
+    if persona == "sonicwall":     # 12 hex digits, the LAN MAC
+        return "2CB8ED" + digest[4:10]
     return digest[:10]
 
 

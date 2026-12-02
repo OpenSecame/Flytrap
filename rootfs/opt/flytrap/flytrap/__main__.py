@@ -19,6 +19,7 @@ from .personas import PERSONAS, serial_for, services_for
 from .services import http as http_svc
 from .services import rdp as rdp_svc
 from .services import simple, smb as smb_svc
+from .services import sip as sip_svc
 from .services.base import Ctx, serve_tcp
 from .sniffer import Sniffer, watch_outbound_drops
 from .syslogout import SyslogSender
@@ -28,8 +29,10 @@ log = logging.getLogger("flytrap")
 TCP_HANDLERS = {
     "ftp": simple.ftp, "telnet": simple.telnet, "jetdirect": simple.jetdirect, "banner": simple.banner,
     "http": http_svc.http, "https": http_svc.http, "smb": smb_svc.smb, "rdp": rdp_svc.rdp,
+    "smtp": simple.smtp, "sip": sip_svc.sip_tcp, "sips": sip_svc.sip_tcp,
 }
-TLS_TYPES = {"https", "rdp"}
+TLS_TYPES = {"https", "rdp", "sips"}
+UDP_TYPES = {"sip": sip_svc.SipUdp, "udplog": sip_svc.UdpLog}   # with "proto": "udp" for sip
 
 
 def tls_context(cfg, iface, persona, fill) -> ssl.SSLContext | None:
@@ -100,13 +103,17 @@ async def run(cfg):
                     servers.append(await serve_snmp(ctx, cfg.snmp_communities))
                     decoy_ports.add(("udp", svc["port"]))
                     iface_ports.setdefault(iface.name, set()).add(("udp", svc["port"]))
+                elif svc["type"] == "udplog" or (svc["type"] == "sip" and svc.get("proto") == "udp"):
+                    servers.append(await sip_svc.serve_udp(ctx, UDP_TYPES[svc["type"]]))
+                    decoy_ports.add(("udp", svc["port"]))
+                    iface_ports.setdefault(iface.name, set()).add(("udp", svc["port"]))
                 elif svc["type"] == "ssh":
                     from .services.ssh import serve_ssh
                     servers.append(await serve_ssh(ctx, cfg.state_dir))
                     decoy_ports.add(("tcp", svc["port"]))
                     iface_ports.setdefault(iface.name, set()).add(("tcp", svc["port"]))
                 else:
-                    ssl_ctx = tls if svc["type"] == "https" else None
+                    ssl_ctx = tls if svc["type"] in ("https", "sips") else None
                     servers.append(await serve_tcp(ctx, TCP_HANDLERS[svc["type"]], ssl_ctx))
                     decoy_ports.add(("tcp", svc["port"]))
                     iface_ports.setdefault(iface.name, set()).add(("tcp", svc["port"]))

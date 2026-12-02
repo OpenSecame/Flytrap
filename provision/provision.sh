@@ -44,6 +44,9 @@ chmod 755 /usr/local/sbin/flytrap-* /etc/nftables.conf
 install -d -m 750 -o root -g flytrap /etc/flytrap
 install -d -m 750 -o flytrap -g flytrap /var/lib/flytrap /var/log/flytrap
 python3 -m compileall -q /opt/flytrap
+# in-place upgrades (flytrap-upgrade): record exactly what this image shipped, root-only state dir
+install -d -m 700 -o root -g root /var/lib/flytrap-upgrade
+python3 -c 'import sys; sys.path.insert(0, "/opt/flytrap"); from flytrap.upgrade import write_installed_record; write_installed_record("/tmp/rootfs")'
 
 # services
 systemctl enable systemd-networkd systemd-timesyncd nftables ssh \

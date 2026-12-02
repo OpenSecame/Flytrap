@@ -16,7 +16,7 @@ MAX_HEADER = 16384
 MAX_BODY = 65536
 
 USER_KEYS = ("user", "login", "name", "account", "agentid")
-PASS_KEYS = ("pass", "pwd", "secret")
+PASS_KEYS = ("pass", "pwd", "secret", "credential")
 
 
 class Request:
@@ -48,6 +48,13 @@ async def read_request(conn: Conn) -> Request | None:
             return None
         head += chunk
         if len(head) > MAX_HEADER:
+            first = head.split(b"\n", 1)[0].decode("latin-1", "replace")[:200]
+            if "/oauth/idp/" in first.lower():
+                # CitrixBleed: an oversized Host header makes NetScaler leak memory (session tokens)
+                conn.emit("exploit", severity="attempt", signature="NetScaler memory leak 'CitrixBleed' (CVE-2023-4966)",
+                          method=first.split(" ")[0][:10], path=first[:200], body=f"header block over {MAX_HEADER} bytes")
+            else:
+                conn.emit("data", note=f"oversized HTTP header block (>{MAX_HEADER} bytes): {first[:80]!r}")
             return None
     sep = b"\r\n\r\n" if b"\r\n\r\n" in head else b"\n\n"
     head, _, body = head.partition(sep)
@@ -385,6 +392,23 @@ def site_synology_dsm(req, ctx, err):
 # Requests that are exploitation, not just browsing: known vulnerable endpoints and shell-injection
 # payloads. Flagged on every persona, because scanners spray them at anything that answers HTTP.
 EXPLOIT_PATHS = [
+    # 1.1.0 personas (more specific paths first: the first match names an injection payload)
+    ("/npm-pwg/..;/", "Mitel MiCollab NuPoint path traversal (CVE-2024-41713)"),
+    ("/reconcilewizard/", "Mitel MiCollab ReconcileWizard file read (CVE-2024-55550)"),
+    ("/oauth/idp/.well-known/openid-configuration", "NetScaler 'CitrixBleed' endpoint (CVE-2023-4966)"),
+    ("/gwtest/formssso", "NetScaler unauthenticated RCE (CVE-2023-3519)"),
+    ("newbm.pl", "Citrix ADC traversal template write (CVE-2019-19781)"),
+    ("/cucm-uds/users", "Cisco UCM UDS user enumeration"),
+    ("configfilecachelist.txt", "Cisco UCM TFTP phone-config harvest"),
+    (".cnf.xml", "Cisco UCM TFTP phone-config harvest"),
+    ("/api/v2/cmdb/system/admin", "FortiOS authentication bypass (CVE-2022-40684)"),
+    ("/remote/info", "FortiOS SSL-VPN version probe"),
+    ("/ssl-vpn/hipreport.esp", "PAN-OS GlobalProtect command injection (CVE-2024-3400)"),
+    ("/php/ztp_gate.php", "PAN-OS management authentication bypass (CVE-2024-0012)"),
+    ("/cgi-bin/jarrewrite.sh", "SonicWall SMA Shellshock (CVE-2014-6271)"),
+    ("/cgi-bin/supportlogin", "SonicWall SMA SQL injection (CVE-2021-20016)"),
+    ("x-beresource", "Exchange ProxyLogon (CVE-2021-26855)"),
+    ("x-anonresource-backend", "Exchange ProxyLogon (CVE-2021-26855)"),
     ("/ztp/cgi-bin/handler", "Zyxel ZTP command injection (CVE-2022-30525)"),
     ("/webauth_operation.php", "Juniper J-Web upload / PHP env injection (CVE-2023-36844 chain)"),
     ("phprc=", "Juniper J-Web PHPRC injection (CVE-2023-36845)"),
@@ -403,11 +427,49 @@ EXPLOIT_PATHS = [
     ("/cgi-bin/", "CGI probe"),
 ]
 INJECTION_MARKERS = (";wget", ";curl", "|wget", "|curl", "$(", "`", "/bin/sh", "/bin/bash", "busybox",
-                     "chmod 777", "../../", "%2e%2e%2f", "${jndi:", "<script", "' or '1'='1", "union select")
+                     "chmod 777", "../../", "%2e%2e%2f", "${jndi:", "<script", "' or '1'='1", "union select",
+                     "() {", "pg_sleep(", "waitfor delay", "sleep(", "' and '1'='1", "/etc/passwd",
+                     "binaryformatter", "objectdataprovider", "typeconfusedelegate")
 
+
+# Names for an injection payload sent to a page that is also a normal login (visiting it is not a probe).
+INJECTION_NAMES = [
+    ("/awv/", "Mitel MiCollab AWV SQL injection (CVE-2024-47223)"),
+    ("/npm-admin/", "Mitel MiCollab NuPoint SQL injection (CVE-2024-35286)"),
+    ("/ccmadmin/", "Cisco Unified CM admin SQL injection (CVE-2023-20010)"),
+    ("/api/sonicos/", "SonicOS management API injection (CVE-2024-40766 family)"),
+    ("/cgi-bin/userlogin", "SonicWall SSL-VPN login SQL injection (CVE-2021-20016)"),
+    ("/owa/", "Exchange OWA injection"),
+]
+
+# Login endpoints that live under a generically suspicious prefix (/cgi-bin/) on the real product.
+LOGIN_ACTIONS = ("/cgi-bin/userlogin",)
 
 # Paths whose mere GET is the exploit (traversal reads), not a probe for one.
-EXPLOIT_BY_GET = ("/remote/fgt_lang", "/vpn/../vpns/", "phprc=")
+EXPLOIT_BY_GET = ("/remote/fgt_lang", "/vpn/../vpns/", "phprc=", "/npm-pwg/..;/", "newbm.pl", "x-beresource",
+                  "x-anonresource-backend")
+
+
+def _special(req, target: str, hay: str) -> tuple[str, str] | None:
+    """Exploits recognised by a header or request shape rather than a payload string."""
+    h = {k: v.lower() for k, v in req.headers.items()}
+    if "/api/v2/" in target and ("for=127.0.0.1" in h.get("forwarded", "") or "report runner" in h.get("user-agent", "")):
+        return "attempt", "FortiOS authentication bypass (CVE-2022-40684)"
+    if h.get("x-pan-authcheck", "") == "off":
+        return "attempt", "PAN-OS management authentication bypass (CVE-2024-0012)"
+    if target.startswith("/remote/") and req.method == "POST" and "chunked" in h.get("transfer-encoding", ""):
+        return "attempt", "FortiOS SSL-VPN out-of-bounds write (CVE-2024-21762)"
+    if "/oauth/idp/" in target and len(h.get("host", "")) > 1024:
+        return "attempt", "NetScaler memory leak 'CitrixBleed' (CVE-2023-4966)"
+    if "/gwtest/formssso" in target and len(target) > 200:
+        return "attempt", "NetScaler unauthenticated RCE (CVE-2023-3519)"
+    if "autodiscover.json" in target and ("@" in target or "powershell" in target or "/mapi/" in target):
+        return "attempt", "Exchange ProxyShell / ProxyNotShell SSRF (CVE-2021-34473 / CVE-2022-41040)"
+    if target.startswith("/api/sonicos/") and req.method in ("POST", "PUT", "PATCH") and "/auth" not in target:
+        return "attempt", "SonicOS management access control (CVE-2024-40766)"
+    if target.startswith("/axl/") and "soapaction" in h and not h.get("authorization"):
+        return "probe", "Cisco UCM AXL SOAP without credentials"
+    return None
 
 
 def exploit_signature(req) -> tuple[str, str] | None:
@@ -416,10 +478,19 @@ def exploit_signature(req) -> tuple[str, str] | None:
     target = urllib.parse.unquote_plus(req.path + "?" + req.query).lower()
     body = urllib.parse.unquote_plus(req.body[:4096].decode("latin-1", "replace")).lower()
     hay = target + " " + body + " " + " ".join(v.lower() for v in req.headers.values())
+    special = _special(req, target, hay)
+    if special:
+        return special
+    # header-only exploits (ProxyLogon cookies): treat the cookie names as part of the target
+    cookie = req.headers.get("cookie", "").lower()
+    if "x-beresource" in cookie or "x-anonresource-backend" in cookie:
+        target += " " + cookie
     for marker in INJECTION_MARKERS:
         if marker in hay:
-            named = next((name for path, name in EXPLOIT_PATHS if path in target), None)
+            named = next((name for path, name in EXPLOIT_PATHS + INJECTION_NAMES if path in target), None)
             return "attempt", named or f"injection payload ({marker.strip()!r})"
+    if req.path.lower() in LOGIN_ACTIONS:
+        return None          # a real login form posts here: credentials are captured, not flagged
     for path, name in EXPLOIT_PATHS:
         if path in target:
             if any(p in target for p in EXPLOIT_BY_GET) or (req.method in ("POST", "PUT") and req.body.strip()):
@@ -444,9 +515,12 @@ SITES = {
     "winrm": site_winrm,
     "synology-dsm": site_synology_dsm,
 }
+from .vendor_sites import SITES as _VENDOR_SITES  # noqa: E402  (1.1.0 personas; imports helpers above)
+SITES.update(_VENDOR_SITES)
 
-REASON = {200: "OK", 301: "Moved Permanently", 302: "Found", 303: "See Other", 401: "Unauthorized",
-          403: "Forbidden", 404: "Not Found", 500: "Internal Server Error"}
+REASON = {200: "OK", 301: "Moved Permanently", 302: "Found", 303: "See Other", 400: "Bad Request",
+          401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed",
+          500: "Internal Server Error"}
 
 
 def _extract_creds(req: Request):
@@ -462,7 +536,18 @@ def _extract_creds(req: Request):
         except Exception:
             found.append(("", val[:60], "HTTP Basic (undecodable)"))
     elif scheme.lower() in ("ntlm", "negotiate") and val:
-        found.append(("", None, f"HTTP {scheme} token"))
+        from . import ntlm
+        try:
+            tok = base64.b64decode(val.strip() + "==", validate=False)
+            auth3 = ntlm.parse_authenticate(tok)
+        except Exception:
+            tok, auth3 = b"", None
+        if auth3:
+            who, how = ntlm.describe(auth3)
+            found.append((who, None, f"HTTP {scheme} {how} {req.path[:40]}"))
+        elif ntlm.negotiate_flags(tok) is None:
+            found.append(("", None, f"HTTP {scheme} token"))
+        # an NTLM NEGOTIATE carries no name: the site answers with a CHALLENGE and the next request has it
     # iDRAC-style login: credentials in request headers
     if req.method == "POST" and "password" in req.headers:
         found.append((req.headers.get("user", req.headers.get("username", "")), req.headers["password"],
