@@ -50,7 +50,7 @@ Needs Linux or WSL2 with `/dev/kvm`, and internet access for the Debian netinst 
 sudo build/setup-wsl.sh        # Packer, QEMU, ISO tools; add --test for nmap, Trivy, Lynis and friends
 sudo usermod -aG kvm $USER     # then log out/in
 
-build/build.sh 1.1.0           # about 20 minutes; writes dist/Flytrap-1.1.0.ova (+ .sha256)
+build/build.sh 1.2.0           # about 20 minutes; writes dist/Flytrap-1.2.0.ova (+ .sha256)
 python3 -m unittest discover -s tests -v
 ```
 
@@ -97,7 +97,7 @@ build/make-hyperv.sh my-flytrap.toml [mail.key]   # writes dist/Flytrap-<ver>.vh
 
 ```powershell
 # elevated PowerShell on the Hyper-V host
-.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.1.0.vhdx -ConfigIso .\my-flytrap.iso
+.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.2.0.vhdx -ConfigIso .\my-flytrap.iso
 ```
 
 The script copies the disk, so `dist/` stays clean for the next VM. On the Default Switch, use
@@ -277,6 +277,13 @@ API host: `email.<region>.amazonaws.com`. Requests are signed with AWS Signature
 itself; no SDK is needed.
 
 ### Personas
+
+From 1.2.0 every web decoy serves its own lookalike pages: the product's login layout, labels, error
+messages, cookies and response headers, with its CSS, scripts and icons at the paths the product
+uses, so fingerprinting tools and people both see the device they expect. The pages are written for
+Flytrap (`rootfs/opt/flytrap/flytrap/webui/<site>/`): no vendor files, scripts or logos are copied.
+Decoy TLS certificates are dated 200 to 1100 days back, so a new decoy does not look new, and HSTS
+is only sent where the real product sends it.
 
 | Persona | Ports | Looks like |
 |---|---|---|
@@ -541,8 +548,8 @@ attached. To install without a reboot, run `sudo flytrap-upgrade --iso` over adm
 **Over SSH.**
 1. Download both files from the release page.
 2. Copy them to the appliance over admin SSH:
-   `scp -P 22222 flytrap-update-1.1.0.tar.gz* ftadmin@<ip>:`
-3. Run `sudo flytrap-upgrade flytrap-update-1.1.0.tar.gz`.
+   `scp -P 22222 flytrap-update-1.2.0.tar.gz* ftadmin@<ip>:`
+3. Run `sudo flytrap-upgrade flytrap-update-1.2.0.tar.gz`.
 
 The upgrader:
 - checks the signature against the release key the appliance shipped with
@@ -573,8 +580,8 @@ sudo mount -o ro /dev/sr0 /mnt && sudo sh /mnt/install.sh; sudo umount /mnt
 Or, with the bundle copied over by SCP, run the upgrader that is inside it:
 
 ```
-tar -xzf flytrap-update-1.1.0.tar.gz flytrap-update/upgrade.py
-sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.1.0.tar.gz
+tar -xzf flytrap-update-1.2.0.tar.gz flytrap-update/upgrade.py
+sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.2.0.tar.gz
 ```
 
 After that the appliance holds the release key and later upgrades are checked by signature.
