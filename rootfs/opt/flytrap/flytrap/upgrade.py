@@ -1,13 +1,16 @@
 """In-place upgrade of the Flytrap software on a running appliance.
 
     sudo flytrap-upgrade flytrap-update-1.1.0.tar.gz          verify, back up, install, health-check
+    sudo flytrap-upgrade --iso                                 the same, from an attached update ISO
     sudo flytrap-upgrade --rollback                            put the previous version back
     flytrap-upgrade --version                                  print the installed version
 
 An update bundle is a .tar.gz from the GitHub release, with a detached SSH signature beside it
 (flytrap-update-X.Y.Z.tar.gz.sig). The appliance checks the signature against the release key it
-shipped with (/opt/flytrap/release-signers) before it unpacks anything. Copy both files over admin SSH;
-the appliance never downloads anything itself, so its outbound firewall stays as tight as it is.
+shipped with (/opt/flytrap/release-signers) before it unpacks anything. Copy both files over admin SSH,
+or attach the release's update ISO (flytrap-update-X.Y.Z.iso) to the VM's CD drive: at boot,
+flytrap-upgrade-iso.service installs a signed, newer bundle it finds there. The appliance never downloads
+anything itself, so its outbound firewall stays as tight as it is.
 
 Upgrading from 1.0.x, which has no release key yet: pass --sha256 with the checksum from the release page
 and run the upgrader from inside the bundle (see the README, "Upgrading in place").
@@ -97,7 +100,70 @@ def path_ok(rel: str) -> bool:
     return any(rel.startswith(pre) for pre in ALLOWED_PREFIXES)
 
 
-ENABLE = ["flytrap-firstboot.service", "flytrap.service", "flytrap-dnsallow.timer"]
+ENABLE = ["flytrap-firstboot.service", "flytrap.service", "flytrap-dnsallow.timer", "flytrap-upgrade-iso.service"]
+ISO_MOUNT = "/run/flytrap-update-cd"
+BUNDLE_NAME = re.compile(r"flytrap-update-(\d+\.\d+\.\d+)\.tar\.gz")
+
+
+def pick_bundle(names) -> str | None:
+    """The newest flytrap-update-X.Y.Z.tar.gz among a directory listing."""
+    found = [n for n in names if BUNDLE_NAME.fullmatch(n)]
+    return max(found, key=lambda n: vtuple(BUNDLE_NAME.fullmatch(n).group(1))) if found else None
+
+
+def media_devices() -> list[str]:
+    import glob
+    r = run("blkid", "-c", "/dev/null", "-t", "TYPE=iso9660", "-o", "device")
+    return list(dict.fromkeys(r.stdout.decode().split() + sorted(glob.glob("/dev/sr*"))))
+
+
+def fetch_from_media(devices=None) -> tuple[str, str | None] | None:
+    """Copy the newest update bundle (and its .sig) from an attached CD into a temp dir, so the drive is
+    not held mounted during the upgrade. Returns (bundle, sig or None), or None if no CD carries one."""
+    os.makedirs(ISO_MOUNT, exist_ok=True)
+    for dev in media_devices() if devices is None else devices:
+        if run("mount", "-t", "iso9660", "-o", "ro,nodev,nosuid,noexec", dev, ISO_MOUNT).returncode != 0:
+            continue
+        try:
+            name = pick_bundle(os.listdir(ISO_MOUNT))
+            if not name:
+                continue
+            tmp = tempfile.mkdtemp(prefix="flytrap-iso-")
+            bundle = os.path.join(tmp, name)
+            shutil.copyfile(os.path.join(ISO_MOUNT, name), bundle)
+            sig = None
+            if os.path.isfile(os.path.join(ISO_MOUNT, name + ".sig")):
+                sig = bundle + ".sig"
+                shutil.copyfile(os.path.join(ISO_MOUNT, name + ".sig"), sig)
+            return bundle, sig
+        finally:
+            run("umount", ISO_MOUNT)
+    return None
+
+
+def from_media(force: bool = False, boot: bool = False, log=print) -> int:
+    """Install from an attached update ISO. Only a bundle signed by the release key is accepted. At boot
+    (--boot), no ISO or a version that is not newer is a quiet no-op, so the ISO can stay attached."""
+    if not live():
+        raise UpgradeError("--iso works only on the appliance itself")
+    got = fetch_from_media()
+    if not got:
+        if boot:
+            return 0
+        raise UpgradeError("no update ISO found in the CD drive (it should hold flytrap-update-X.Y.Z.tar.gz)")
+    bundle, sig = got
+    try:
+        if sig is None:
+            raise UpgradeError(f"the update ISO has no {os.path.basename(bundle)}.sig: refusing it")
+        new = BUNDLE_NAME.fullmatch(os.path.basename(bundle)).group(1)
+        cur = installed_version()
+        if boot and cur != "unknown" and vtuple(new) <= vtuple(cur):
+            log(f"update ISO holds {new} and {cur} is installed: nothing to do (detach the ISO when convenient)")
+            return 0
+        log(f"update ISO holds {new}; installed is {cur}")
+        return upgrade(bundle, sig, None, force and not boot, log)
+    finally:
+        shutil.rmtree(os.path.dirname(bundle), ignore_errors=True)
 
 
 def build_manifest(rootfs: str, version: str, min_from: str = "1.0.0") -> dict:
@@ -434,7 +500,9 @@ def main(argv=None) -> int:
     ap.add_argument("--sha256", help="expected SHA-256 of the bundle, from the release page")
     ap.add_argument("--force", action="store_true", help="reinstall the same version or go back a version")
     ap.add_argument("--rollback", action="store_true", help="restore the version before the last upgrade")
+    ap.add_argument("--iso", action="store_true", help="install the signed bundle from an attached update ISO")
     ap.add_argument("--version", action="store_true", help="print the installed version")
+    ap.add_argument("--boot", action="store_true", help=argparse.SUPPRESS)   # flytrap-upgrade-iso.service
     ap.add_argument("--root", default="/", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     ROOT = a.root
@@ -447,6 +515,8 @@ def main(argv=None) -> int:
     try:
         if a.rollback:
             return rollback()
+        if a.iso:
+            return from_media(a.force, a.boot)
         if not a.bundle:
             ap.print_usage()
             return 2

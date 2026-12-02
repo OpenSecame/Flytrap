@@ -87,7 +87,7 @@
       <li><strong>Deploy the OVA</strong> in vCenter, or run the same disk on Hyper-V. One appliance can sit on several VLANs at once, with an adapter per VLAN or one trunk.</li>
       <li><strong>Give each VLAN a decoy that belongs there.</strong> A printer on the user VLAN, a UPS card or an iDRAC on the server VLAN, a switch on network management. Copy your real naming scheme so the decoy blends in.</li>
       <li><strong>Point it at your mail provider.</strong> A send-only API key for SendGrid, Brevo, Mailgun, Postmark, Resend, Mailjet or Amazon SES, and the mailbox that should hear about it. Syslog too, if you have somewhere to send it.</li>
-      <li><strong>Forget about it.</strong> It patches itself from Debian security updates, and new Flytrap releases install in place from a signed update bundle, keeping your settings. You hear from it only when something touches it.</li>
+      <li><strong>Forget about it.</strong> It patches itself from Debian security updates, and new Flytrap releases install in place, keeping your settings: attach the signed update ISO and reboot. You hear from it only when something touches it.</li>
     </ol>
     <div class="grid g3" style="margin-top:32px">
       <div class="card"><h3>One incident per source</h3><p>Every probe, login and request from an address joins one incident. The email goes when the source has been quiet for 45 seconds, or five minutes after it started, whichever comes first.</p></div>
@@ -145,7 +145,7 @@
           <li><strong>Admin SSH kept apart.</strong> Key only, on its own port, only from your admin addresses, only on the management interface.</li>
           <li><strong>Patched daily.</strong> Debian 12 security updates apply automatically, with a reboot at a time you choose when the kernel changes.</li>
           <li><strong>Unique per copy.</strong> Host keys, machine ID and config are created on first boot, never shipped in the image.</li>
-          <li><strong>Signed upgrades.</strong> <code>flytrap-upgrade</code> installs only bundles signed by the release key, backs up first and rolls back on its own if the new version does not come up.</li>
+          <li><strong>Signed upgrades.</strong> <code>flytrap-upgrade</code>, or the update ISO at boot, installs only bundles signed by the release key, backs up first and rolls back on its own if the new version does not come up.</li>
         </ul>
       </div>
     </div>

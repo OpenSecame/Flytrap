@@ -1,0 +1,13 @@
+[Unit]
+Description=Flytrap: install a signed update from an attached update ISO
+After=flytrap-firstboot.service flytrap.service network.target
+ConditionPathExistsGlob=/dev/sr*
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/flytrap-upgrade --iso --boot
+TimeoutStartSec=300
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target

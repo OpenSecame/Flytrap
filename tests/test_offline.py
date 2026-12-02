@@ -996,6 +996,29 @@ class UpgradeTests(unittest.TestCase):
             line = fh.read().strip()
         self.assertRegex(line, r'^flytrap-release namespaces="flytrap-update" ssh-ed25519 AAAA\S+$')
 
+    def test_update_iso_bundle_choice(self):
+        pick = self.up.pick_bundle
+        self.assertEqual(pick(["README.txt", "flytrap-update-1.1.0.tar.gz", "flytrap-update-1.1.0.tar.gz.sig",
+                               "flytrap-update-1.10.0.tar.gz", "flytrap-update-1.9.2.tar.gz"]),
+                         "flytrap-update-1.10.0.tar.gz")
+        self.assertIsNone(pick(["install.sh", "flytrap-update-1.1.0.tar.gz.sig", "flytrap-update-x.tar.gz",
+                                "../flytrap-update-1.2.0.tar.gz"]))
+
+    def test_iso_mode_refuses_off_appliance(self):
+        with self.assertRaises(self.up.UpgradeError):
+            self.up.from_media()
+
+    def test_iso_boot_unit_ships_and_is_enabled(self):
+        unit = "flytrap-upgrade-iso.service"
+        self.assertIn(unit, self.up.ENABLE)
+        with open(os.path.join(HERE, "..", "rootfs", "etc", "systemd", "system", unit)) as fh:
+            text = fh.read()
+        self.assertIn("ExecStart=/usr/local/sbin/flytrap-upgrade --iso --boot", text)
+        with open(os.path.join(HERE, "..", "provision", "provision.sh")) as fh:
+            self.assertIn(unit, fh.read())
+        man = self.up.build_manifest(os.path.join(HERE, "..", "rootfs"), "1.1.0")
+        self.assertIn("etc/systemd/system/" + unit, man["files"])
+
 
 def hashlib_sha(data: bytes) -> str:
     import hashlib

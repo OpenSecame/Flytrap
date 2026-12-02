@@ -33,6 +33,7 @@ commands. OpenCanary was considered and not used:
 | `build/flytrap.pkr.hcl`, `build/http/preseed.pkrtpl.cfg` | Packer template and Debian unattended install |
 | `build/make_ova.py` | Writes the OVF descriptor (vApp properties) and packs the OVA |
 | `build/make_update.py` | Builds and signs the in-place update bundle for a release |
+| `build/make_update_iso.sh` | Wraps the signed bundle in the update ISO (attach and reboot to upgrade) |
 | `provision/provision.sh` | Turns minimal Debian into the appliance (packages, users, hardening) |
 | `rootfs/` | Files copied into the image: daemon in `opt/flytrap`, units, sysctl, helper scripts |
 | `rootfs/etc/flytrap/flytrap.toml.example` | Every config option, commented |
@@ -529,6 +530,15 @@ From 1.1.0, each release carries an update bundle beside the OVA:
 keeps the VM, its MAC addresses, configuration, mail key, TLS certificates and decoy SSH host keys
 exactly as they are; only Flytrap's own software changes.
 
+There are two ways to install it.
+
+**Update ISO (no file copying).** The release also carries `flytrap-update-X.Y.Z.iso`, which holds
+the bundle and its signature. Check the ISO against its `.sha256`, attach it to the VM's CD drive
+and reboot. At boot, `flytrap-upgrade-iso.service` installs the update if it is signed by the
+release key and newer than what is installed. Otherwise it does nothing, so the ISO can stay
+attached. To install without a reboot, run `sudo flytrap-upgrade --iso` over admin SSH.
+
+**Over SSH.**
 1. Download both files from the release page.
 2. Copy them to the appliance over admin SSH:
    `scp -P 22222 flytrap-update-1.1.0.tar.gz* ftadmin@<ip>:`
@@ -550,9 +560,17 @@ The appliance never downloads anything itself, so its outbound firewall stays as
 Debian packages, including the kernel, keep updating through unattended-upgrades as they always
 have; `flytrap-upgrade` covers Flytrap's own code.
 
-**From 1.0.x (one time only).** 1.0.x has neither the upgrader nor the release key. Vouch for the
-bundle with its published SHA-256 (from the `.sha256` file on the release page) and run the
-upgrader that is inside it:
+**From 1.0.x (one time only).** 1.0.x has neither the upgrader nor the release key, so you vouch
+for the update yourself with its published SHA-256.
+
+The easiest way is to check the update ISO against its `.sha256` on the release page and attach it
+to the VM's CD drive. Then, over admin SSH:
+
+```
+sudo mount -o ro /dev/sr0 /mnt && sudo sh /mnt/install.sh; sudo umount /mnt
+```
+
+Or, with the bundle copied over by SCP, run the upgrader that is inside it:
 
 ```
 tar -xzf flytrap-update-1.1.0.tar.gz flytrap-update/upgrade.py
@@ -563,8 +581,9 @@ After that the appliance holds the release key and later upgrades are checked by
 
 **Releasing (maintainers).** `python3 build/make_update.py --version X.Y.Z --sign <release key>`
 builds the bundle from the committed `rootfs/`, signs it with `ssh-keygen -Y sign -n
-flytrap-update` and checks the signature against `rootfs/opt/flytrap/release-signers`. Keep the
-private key off the build VM and out of the repository.
+flytrap-update` and checks the signature against `rootfs/opt/flytrap/release-signers`. Then
+`build/make_update_iso.sh X.Y.Z` wraps the signed bundle in the update ISO. Keep the private key
+off the build VM and out of the repository.
 
 ## Known limits
 
