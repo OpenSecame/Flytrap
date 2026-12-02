@@ -1,6 +1,6 @@
 name: site
 
-# Publishes site/ to GitHub Pages: https://ayrshirepixels.github.io/Flytrap/
+# Publishes site/ to GitHub Pages: https://www.opensecame.com/flytrap/
 on:
   push:
     branches: [main]
