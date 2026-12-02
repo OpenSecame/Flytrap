@@ -37,7 +37,8 @@ commands. OpenCanary was considered and not used:
 | `provision/provision.sh` | Turns minimal Debian into the appliance (packages, users, hardening) |
 | `rootfs/` | Files copied into the image: daemon in `opt/flytrap`, units, sysctl, helper scripts |
 | `rootfs/etc/flytrap/flytrap.toml.example` | Every config option, commented |
-| `tests/test_offline.py` | Unit tests: alert dedup, SNMP, SIP, NTLM, personas, config rendering, OVF, upgrades |
+| `rootfs/opt/flytrap/flytrap/webui/` | Lookalike login pages for each web decoy: HTML templates and static files served at the vendor's paths |
+| `tests/test_offline.py` | Unit tests: alert dedup, SNMP, SIP, NTLM, personas, config rendering, OVF, upgrades, web UIs, certificates |
 | `docs/brand/` | Logo, favicon, README banner, social preview, brand guide |
 | `local/` | Git-ignored: your own site notes and configs |
 
@@ -295,7 +296,7 @@ is only sent where the real product sends it.
 | `zyxel-usg` | 22, 80 (redirects to 443), 443 web login, 161/udp | Zyxel USG FLEX 100 firewall (Zyxel enterprise OID) |
 | `unifi-controller` | 22, 8080 device inform, 8443 UniFi Network login and `/api/login`, `/status` | Self-hosted UniFi Network application 8.0 (Ubiquiti default cert) |
 | `dell-idrac` | 22, 80 (redirects to 443), 443 iDRAC9 login, Redfish, 161/udp | Dell iDRAC9 with service tag, Dell Remote Access Group cert, Dell OID |
-| `hpe-ilo` | 22 (`mpSSH`), 80 (redirects to 443), 443 iLO 5 login, Redfish, 161/udp | HPE iLO 5 2.81 on a ProLiant DL360 Gen10 |
+| `hpe-ilo` | 22 (`mpSSH`), 80 (redirects to 443), 443 iLO 5 login, Redfish, `/xmldata` fingerprint, 161/udp | HPE iLO 5 2.81 on a ProLiant DL360 Gen10 |
 | `cisco-switch` | 22 (`Cisco-1.25`), 23 `User Access Verification`, 80 IOS HTTP (Basic auth), 4786 Smart Install, 161/udp | Catalyst 2960-X on IOS 15.2(7)E8 |
 | `juniper-srx` | 22, 80 (redirects to 443), 443 J-Web login, 161/udp | Juniper SRX300 on Junos 21.4 |
 | `synology-nas` | 22 OpenSSH 8.2, 139/445 SMB2 (Samba), 5000 and 5001 DSM sign-in and `/webapi` login API, 161/udp | Synology DS920+ on DSM 7.2 (SYNOLOGY-SYSTEM-MIB model, serial and version) |
@@ -316,8 +317,10 @@ What each decoy captures:
 - **SMB and RDP (NLA):** `DOMAIN\user` and the workstation name from NTLM, plus the RDP `mstshash`
   cookie. NetNTLMv2 responses are discarded unless `store_ntlm_hashes = true`.
 - **JetDirect:** the PJL commands and job size, never the job content.
-- **JSON and header logins:** the UniFi and iLO JSON login APIs, and iDRAC's `user`/`password`
-  request headers, give the username and password in clear.
+- **Script-driven logins:** the pages that sign in from JavaScript are captured too. That covers
+  the UniFi and iLO JSON login APIs, iDRAC's `user`/`password` request headers, the vSphere SSO
+  `CastleAuthorization` header, DSM's `/webapi/entry.cgi`, FortiGate's `/logincheck` and the
+  SonicOS `/api/sonicos/auth` Basic login. Each gives the username and password in clear.
 - **Exploit detection (every HTTP decoy), at two levels, each shown with the request:**
   - **EXPLOIT ATTEMPT:** an actual attack. That means a shell-injection, traversal, SQL-injection
     or Log4Shell (`${jndi:`) payload, a body POSTed to a known-vulnerable endpoint, or a request
@@ -527,6 +530,7 @@ blacklisted, and the journal is persistent.
 | Live events | `sudo tail -f /var/log/flytrap/events.jsonl` or `journalctl -u flytrap -f` |
 | Check config | `PYTHONPATH=/opt/flytrap python3 -m flytrap --check` |
 | Upgrade in place | `sudo flytrap-upgrade flytrap-update-X.Y.Z.tar.gz` (see below) |
+| Upgrade from an attached update ISO | reboot, or `sudo flytrap-upgrade --iso` |
 | Undo the last upgrade | `sudo flytrap-upgrade --rollback` |
 | Installed version | `flytrap-upgrade --version` |
 
