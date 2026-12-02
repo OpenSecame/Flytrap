@@ -21,6 +21,7 @@ param(
     [string] $SwitchName = 'Default Switch',
     [string] $VmRoot = (Join-Path (Get-VMHost).VirtualHardDiskPath 'flytrap'),
     [ValidateRange(1, 8)] [int] $AdapterCount = 1,   # one per [[interface]] nicN (Gen 1 allows 8 synthetic NICs)
+    [ValidateRange(0, 4)] [int] $LegacyAdapterCount = 0,  # plus up to 4 emulated (legacy) NICs: 12 decoys on one VM
     [switch] $AllowMacSpoofing    # needed only when the config sets a custom MAC
 )
 $ErrorActionPreference = 'Stop'
@@ -43,6 +44,10 @@ Set-VM -VM $vm -ProcessorCount 2 -StaticMemory -AutomaticCheckpointsEnabled $fal
        -AutomaticStartAction Nothing -AutomaticStopAction ShutDown
 Set-VMDvdDrive -VMName $Name -ControllerNumber 1 -ControllerLocation 0 -Path $iso
 for ($i = 2; $i -le $AdapterCount; $i++) { Add-VMNetworkAdapter -VMName $Name -SwitchName $SwitchName -Name "nic$i" }
+# legacy adapters are emulated DEC 21140s (Debian's tulip driver): slower, but fine for a decoy
+for ($i = 1; $i -le $LegacyAdapterCount; $i++) {
+    Add-VMNetworkAdapter -VMName $Name -SwitchName $SwitchName -IsLegacy $true -Name "legacy$i"
+}
 if ($AllowMacSpoofing) { Set-VMNetworkAdapter -VMName $Name -MacAddressSpoofing On }
 Start-VM -VM $vm
 

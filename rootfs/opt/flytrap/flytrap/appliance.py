@@ -580,6 +580,16 @@ def apply(boot: bool = False, nics=None) -> int:
             print("nftables config failed validation:\n" + chk.stderr, file=sys.stderr)
             return 2
         sh("hostname", host)
+        # Time sync, at first boot too: with no NTP servers configured, timesyncd falls back to the
+        # public Debian pool, which the egress firewall blocks, and every boot raised OUTBOUND BLOCKED.
+        if app.get("ntp_servers"):
+            sh("systemctl", "unmask", "systemd-timesyncd")
+            sh("systemctl", "enable", "systemd-timesyncd")
+            if not boot:
+                sh("systemctl", "restart", "systemd-timesyncd")
+        else:
+            sh("systemctl", "disable", "--now", "systemd-timesyncd")
+            sh("systemctl", "mask", "systemd-timesyncd")
         if not boot:
             # reload, not restart, wherever that is enough: restarting sshd or networkd from an admin
             # SSH session would cut the session off part-way through this script
@@ -587,11 +597,6 @@ def apply(boot: bool = False, nics=None) -> int:
             sh("networkctl", "reconfigure", *sorted(set(devices.values())))
             sh("systemctl", "restart", "nftables")
             sh("systemctl", "reload", "ssh")
-            if app.get("ntp_servers"):
-                sh("systemctl", "enable", "systemd-timesyncd")
-                sh("systemctl", "restart", "systemd-timesyncd")
-            else:   # no NTP configured: don't let timesyncd wander off to public pools (blocked anyway)
-                sh("systemctl", "disable", "--now", "systemd-timesyncd")
             sh("systemctl", "start", "flytrap-dnsallow.service")
             sh("systemctl", "restart", "flytrap.service")
     return 0
