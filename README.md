@@ -45,7 +45,7 @@ Needs Linux or WSL2 with `/dev/kvm`, and internet access for the Debian netinst 
 sudo build/setup-wsl.sh        # Packer, QEMU, ISO tools; add --test for nmap, Trivy, Lynis and friends
 sudo usermod -aG kvm $USER     # then log out/in
 
-build/build.sh 1.0.2           # about 20 minutes; writes dist/Flytrap-1.0.2.ova (+ .sha256)
+build/build.sh 1.0.3           # about 20 minutes; writes dist/Flytrap-1.0.3.ova (+ .sha256)
 python3 -m unittest discover -s tests -v
 ```
 
@@ -92,7 +92,7 @@ build/make-hyperv.sh my-flytrap.toml [mail.key]   # writes dist/Flytrap-<ver>.vh
 
 ```powershell
 # elevated PowerShell on the Hyper-V host
-.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.0.2.vhdx -ConfigIso .\my-flytrap.iso
+.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.0.3.vhdx -ConfigIso .\my-flytrap.iso
 ```
 
 The script copies the disk, so `dist/` stays clean for the next VM. On the Default Switch, use
@@ -105,7 +105,7 @@ Pass `-AllowMacSpoofing` if the config sets a custom MAC.
 |---|---|---|
 | `persona` | Persona for adapter 1: any name from the Personas table | `apc-ups` |
 | `hostname` | Used in banners, SNMP sysName, the TLS cert and NTLM. Copy the real naming scheme | |
-| `ip` / `gateway` | Adapter 1 address, as CIDR or `dhcp` | `dhcp` |
+| `ip` / `gateway` | Adapter 1 address with its prefix (`192.0.2.41/24`), or `dhcp`. A bare IP reads as /32 and the console flags it | `dhcp` |
 | `vlan` | 802.1Q tag on adapter 1. Set only when the adapter sits on a trunk (4095) port group | `0` |
 | `mac` | MAC override for adapter 1 (see MAC OUIs) | VMware MAC |
 | `extra_interfaces` | `iface,persona,ip/cidr,gateway[,hostname[,mac]]` entries separated by `;` | |
@@ -124,6 +124,7 @@ Pass `-AllowMacSpoofing` if the config sets a custom MAC.
 | `mail_region` | Mailgun `eu`/`us`; SES region such as `eu-west-2` | |
 | `syslog` | `udp://host:514` or `tcp://host:514` | off |
 | `whitelist` | IPs/CIDRs of your vulnerability scanners | |
+| `whitelist_snmp` | IPs/CIDRs whose SNMP queries alone are not emailed (print servers, monitoring) | |
 | `snmp_communities` | Communities the SNMP decoy answers (every request is logged) | `public` |
 | `apt_proxy` | `http://ip:port` for updates | direct |
 | `reboot_time` | Reboot time after kernel updates | `03:30` |
@@ -390,6 +391,18 @@ Put the scanner addresses in the `whitelist` property, or under `[whitelist] sou
 `"whitelisted": true`, but is never emailed. List only the scanner hosts themselves, never a
 subnet with users in it: an attacker on a whitelisted host is invisible.
 
+Print servers and monitoring tools often sweep a subnet with SNMP to discover devices. To quiet
+that without hiding the host completely, list it for SNMP only, in the `whitelist_snmp` property or:
+
+```toml
+[whitelist]
+snmp = ["192.0.2.60"]
+```
+
+Its SNMP queries are then logged as whitelisted and never emailed. A login, port scan or any other
+contact from the same host still alerts. Better still, exclude the decoys from that tool's discovery
+range.
+
 In the other direction, exclude the decoy IPs from scheduled scans if they clutter the scanner's
 reports. Do not add the decoys to any monitoring system that polls SNMP or HTTP. That would
 trigger alerts, and a decoy that has to be whitelisted for monitoring has been deployed wrong.
@@ -404,6 +417,9 @@ trigger alerts, and a decoy that has to be whitelisted for monitoring has been d
   `max_hold_seconds` (300) after its first packet, whichever comes first.
 - **Cooldown:** then `cooldown_seconds` (3600). New activity during it is collected into one
   follow-up digest; a quiet source produces nothing more.
+- **Logins don't wait:** a login or exploit attempt during the cooldown is sent as a follow-up
+  once the source is quiet again, no sooner than `login_followup_seconds` (300) after the last
+  email. A brute force therefore produces at most one email per source every 5 minutes.
 - **Global cap:** `max_emails_per_hour` (30). Incidents over the cap wait their turn rather than
   being dropped.
 - **Port scan:** `portscan_ports` (4) distinct ports within `portscan_window` (60 s). A raw
@@ -468,8 +484,11 @@ blacklisted, and the journal is persistent.
   cards run embedded Linux anyway; only the Windows persona does not match.
 - **SMB 3.1.1.** Clients that insist on SMB 3.1.1 only are refused at negotiate. This is not the
   Windows default, and the connection is still alerted.
-- **vSphere compatibility.** The guest type is `debian11_64Guest` and the hardware version is 14,
-  so the OVA imports on ESXi 6.7 and later.
+- **vSphere compatibility.** Deployed and alerting in production through vCenter on ESXi 8.
+  The hardware version is 14, so the OVA runs on ESXi 6.7 and later.
+  The guest type is `debian10_64Guest` because ESXi only accepts the Debian 11 and 12 types on
+  hardware version 19 and later. Debian 12 runs normally under the Debian 10 type. To use the
+  newer type, upgrade the VM's compatibility first, then change Guest OS in VM Options.
 
 ## Licence
 

@@ -49,6 +49,7 @@ class Alerts:
     quiet_seconds: int = 45
     max_hold_seconds: int = 300
     cooldown_seconds: int = 3600
+    login_followup_seconds: int = 300   # a login during cooldown is emailed this soon at the earliest
     max_emails_per_hour: int = 30
     portscan_ports: int = 4
     portscan_window: int = 60
@@ -66,11 +67,15 @@ class Syslog:
 
 @dataclass
 class Whitelist:
-    sources: list[str] = field(default_factory=list)
+    sources: list[str] = field(default_factory=list)   # silenced on every service
+    snmp: list[str] = field(default_factory=list)      # silenced for SNMP only (print servers, NMS)
     syslog: bool = True
 
     def nets(self):
         return [ipaddress.ip_network(s, strict=False) for s in self.sources]
+
+    def snmp_nets(self):
+        return [ipaddress.ip_network(s, strict=False) for s in self.snmp]
 
 
 @dataclass

@@ -4,7 +4,9 @@ One source IP = one incident. The first email goes out once the source has been 
 quiet_seconds, or max_hold_seconds after its first event, whichever comes first, so an nmap
 run plus a login attempt a few seconds later produce a single summary. After that the source
 is in cooldown: further activity is collected and sent as one follow-up digest when the
-cooldown ends (nothing is sent if the source stayed quiet). A global hourly cap stops a
+cooldown ends (nothing is sent if the source stayed quiet). A login or an exploit attempt during
+the cooldown does not wait: its follow-up goes out once the source is quiet again, at most one
+per source every login_followup_seconds. A global hourly cap stops a
 distributed sweep from flooding the mailbox; held incidents go out as the cap frees up.
 """
 from __future__ import annotations
@@ -47,6 +49,8 @@ class Incident:
     sent_count: int = 0
     cooldown_until: float = 0.0
     new_since_sent: int = 0
+    last_sent: float = 0.0
+    urgent_since: float = 0.0     # first login/exploit attempt since the last email (0 = none)
 
     def add(self, ev: Event, cfg):
         self.last = ev.ts
@@ -54,6 +58,9 @@ class Incident:
         self.kinds[ev.kind] = self.kinds.get(ev.kind, 0) + 1
         if self.sent:
             self.new_since_sent += 1
+            if not self.urgent_since and (ev.kind == "login" or (
+                    ev.kind == "exploit" and ev.detail.get("severity", "attempt") == "attempt")):
+                self.urgent_since = ev.ts
         if ev.dst_port:
             key = (ev.proto, ev.dst_port)
             self.ports[key] = self.ports.get(key, 0) + 1
@@ -183,6 +190,22 @@ class Aggregator:
                 inc.sent = True
                 inc.sent_count = 1
                 inc.new_since_sent = 0
+                inc.urgent_since = 0.0
+                inc.last_sent = now
+                inc.cooldown_until = now + self.cfg.cooldown_seconds
+            elif inc.urgent_since and now < inc.cooldown_until:
+                # credentials or an exploit during cooldown: tell someone now, not in an hour
+                if now - inc.last_sent < self.cfg.login_followup_seconds:
+                    continue
+                if now - inc.last < self.cfg.quiet_seconds and now - inc.urgent_since < self.cfg.max_hold_seconds:
+                    continue
+                if not self._budget_ok(now):
+                    continue
+                await self._send(inc, followup=True)
+                inc.sent_count += 1
+                inc.new_since_sent = 0
+                inc.urgent_since = 0.0
+                inc.last_sent = now
                 inc.cooldown_until = now + self.cfg.cooldown_seconds
             elif now >= inc.cooldown_until:
                 if inc.new_since_sent == 0:
@@ -195,6 +218,8 @@ class Aggregator:
                 await self._send(inc, followup=True)
                 inc.sent_count += 1
                 inc.new_since_sent = 0
+                inc.urgent_since = 0.0
+                inc.last_sent = now
                 inc.cooldown_until = now + self.cfg.cooldown_seconds
 
     async def _send(self, inc: Incident, followup: bool):

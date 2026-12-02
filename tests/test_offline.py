@@ -42,6 +42,7 @@ cooldown_seconds = 3600
 host = "192.0.2.20"
 [whitelist]
 sources = ["192.0.2.60/32"]
+snmp = ["192.0.2.70"]
 [[interface]]
 name = "nic1"
 persona = "apc-ups"
@@ -128,13 +129,34 @@ class AggregatorTests(unittest.TestCase):
         self.agg.add(Event("connect", "10.1.1.1", dst_ip="192.0.2.246", dst_port=80, ts=t0))
         self.run_tick(t0 + 50)
         self.assertEqual(len(self.mailer.sent), 1)
-        self.agg.add(Event("login", "10.1.1.1", dst_ip="192.0.2.246", dst_port=80, service="http",
-                           username="apc", password="apc", ts=t0 + 100))
-        self.run_tick(t0 + 200)
-        self.assertEqual(len(self.mailer.sent), 1)       # in cooldown
+        self.agg.add(Event("connect", "10.1.1.1", dst_ip="192.0.2.246", dst_port=23, ts=t0 + 100))
+        for t in range(int(t0) + 200, int(t0) + 3600, 60):
+            self.run_tick(t)
+        self.assertEqual(len(self.mailer.sent), 1)       # in cooldown: no login, so it waits
         self.run_tick(t0 + 50 + 3600 + 1)
         self.assertEqual(len(self.mailer.sent), 2)
         self.assertIn("continued activity", self.mailer.sent[1][0])
+
+    def test_login_during_cooldown_is_not_held_for_an_hour(self):
+        t0 = 3_000_000.0
+        self.agg.add(Event("connect", "10.1.1.2", dst_ip="192.0.2.246", dst_port=80, ts=t0))
+        self.run_tick(t0 + 50)                            # first alert at t0+50
+        self.assertEqual(len(self.mailer.sent), 1)
+        self.agg.add(Event("login", "10.1.1.2", dst_ip="192.0.2.246", dst_port=80, service="http",
+                           username="apc", password="apc", ts=t0 + 100))
+        self.run_tick(t0 + 200)
+        self.assertEqual(len(self.mailer.sent), 1)       # under login_followup_seconds since the first
+        self.run_tick(t0 + 50 + 300)
+        self.assertEqual(len(self.mailer.sent), 2)       # 5 minutes after the first, not an hour
+        self.assertIn("continued activity", self.mailer.sent[1][0])
+        # a brute force keeps going: still at most one email per 5 minutes
+        for i in range(40):
+            self.agg.add(Event("login", "10.1.1.2", dst_ip="192.0.2.246", dst_port=80, service="http",
+                               username="admin", password=f"pw{i}", ts=t0 + 400 + i * 10))
+        for t in range(int(t0) + 400, int(t0) + 1000, 15):
+            self.run_tick(t)
+        self.assertLessEqual(len(self.mailer.sent), 4)
+        self.assertGreaterEqual(len(self.mailer.sent), 3)
 
     def test_html_is_escaped(self):
         t0 = 3_000_000.0
@@ -176,6 +198,30 @@ class HubTests(unittest.TestCase):
             hub.emit(Event("syn", "192.0.2.50", dst_ip="192.0.2.246", dst_port=23))     # admin touching a decoy
             self.assertEqual([e.src_ip for e in seen], ["192.0.2.10", "192.0.2.50"])
             self.assertEqual(seen[0].persona, "apc-ups")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_snmp_only_whitelist(self):
+        from flytrap.events import Hub
+        tmp = tempfile.mkdtemp()
+        try:
+            cfg = load_cfg(tmp)
+            seen = []
+
+            class A:
+                def add(self, ev):
+                    seen.append(ev)
+            hub = Hub(cfg, A())
+            hub.emit(Event("snmp", "192.0.2.70", dst_ip="192.0.2.246", dst_port=161, proto="udp"))  # print server
+            hub.emit(Event("udp", "192.0.2.70", dst_ip="192.0.2.246", dst_port=161))                # its raw probe
+            hub.emit(Event("login", "192.0.2.70", dst_ip="192.0.2.246", dst_port=80, username="apc"))
+            hub.emit(Event("syn", "192.0.2.70", dst_ip="192.0.2.246", dst_port=445))
+            hub.emit(Event("snmp", "192.0.2.71", dst_ip="192.0.2.246", dst_port=161, proto="udp"))  # not listed
+            self.assertEqual([(e.kind, e.src_ip) for e in seen],
+                             [("login", "192.0.2.70"), ("syn", "192.0.2.70"), ("snmp", "192.0.2.71")])
+            with open(os.path.join(cfg.log_dir, "events.jsonl"), encoding="utf-8") as fh:
+                first = json.loads(fh.readline())
+            self.assertTrue(first["detail"]["whitelisted"])   # still logged, tagged
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
@@ -464,6 +510,17 @@ class MailProviderTests(unittest.TestCase):
     def test_unknown_provider_flagged(self):
         problems = appliance.validate({"alerts": {"provider": "smtp"}, "interface": []}, {}, True)
         self.assertTrue(any("unknown" in p for p in problems))
+
+    def test_bare_address_and_offnet_gateway_flagged(self):
+        doc = {"interface": [
+            {"name": "nic1", "persona": "apc-ups", "address": "192.0.2.190", "gateway": "192.0.2.254"},
+            {"name": "nic2", "persona": "hp-laserjet", "address": "192.0.2.193/24", "gateway": "198.51.100.1"},
+            {"name": "nic3", "persona": "synology-nas", "address": "192.0.2.194/24", "gateway": "192.0.2.254"}]}
+        problems = appliance.validate(doc, {"nic1": "a", "nic2": "b", "nic3": "c"}, True)
+        self.assertTrue(any("nic1" in p and "no prefix length" in p for p in problems))
+        self.assertTrue(any("nic1" in p and "outside" in p for p in problems))
+        self.assertTrue(any("nic2" in p and "outside" in p for p in problems))
+        self.assertFalse(any(p.startswith("nic3") for p in problems))
 
 
 class OrganisationTests(unittest.TestCase):

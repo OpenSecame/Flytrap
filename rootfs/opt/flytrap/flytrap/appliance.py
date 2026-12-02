@@ -30,7 +30,7 @@ OVF_NS = "{http://schemas.dmtf.org/ovf/environment/1}"
 PROP_KEYS = ("hostname", "persona", "ip", "gateway", "mac", "vlan", "extra_interfaces", "dns", "ntp",
              "domain", "dns_domain", "mgmt", "admin_ips", "admin_ssh_port", "admin_ssh_key",
              "admin_password_hash", "organisation", "mail_provider", "alert_to", "alert_from", "mail_api_key",
-             "mail_region", "syslog", "whitelist",
+             "mail_region", "syslog", "whitelist", "whitelist_snmp",
              "apt_proxy", "snmp_communities", "reboot_time")
 
 
@@ -211,7 +211,7 @@ def props_to_doc(props: dict) -> dict:
         "alerts": {"provider": g("mail_provider", "sendgrid"), "recipients": csv(g("alert_to")),
                    "sender": g("alert_from"), **({"region": g("mail_region")} if g("mail_region") else {})},
         "syslog": syslog or {"host": ""},
-        "whitelist": {"sources": csv(g("whitelist")), "syslog": True},
+        "whitelist": {"sources": csv(g("whitelist")), "snmp": csv(g("whitelist_snmp")), "syslog": True},
         "detection": {"snmp_communities": csv(g("snmp_communities", "public"))},
         "interface": ifaces,
     }
@@ -463,9 +463,19 @@ def validate(cfg: dict, devices: dict, key_present: bool) -> list[str]:
         a = i.get("address", "dhcp")
         if a != "dhcp":
             try:
-                ipaddress.ip_interface(a)
+                net = ipaddress.ip_interface(a).network
             except ValueError:
                 problems.append(f"{i['name']}: bad address {a!r}")
+                continue
+            if "/" not in a:
+                problems.append(f"{i['name']}: address {a} has no prefix length, so it is read as /32. "
+                                f"Write it as {a}/24 (or the VLAN's real prefix)")
+            gw = i.get("gateway", "")
+            try:
+                if gw and ipaddress.ip_address(gw) not in net:
+                    problems.append(f"{i['name']}: gateway {gw} is outside {net}, so it is unreachable")
+            except ValueError:
+                problems.append(f"{i['name']}: bad gateway {gw!r}")
     mgmt = cfg.get("management", {})
     if not mgmt.get("admin_ips"):
         problems.append("management.admin_ips is empty: admin SSH is closed to everyone")

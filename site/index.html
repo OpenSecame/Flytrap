@@ -148,7 +148,7 @@
     <h2>One OVA. One afternoon. Free.</h2>
     <p class="narrow">Flytrap ships as a ready-built Debian 12 appliance. Configure it through vApp properties in vCenter, guestinfo keys on standalone ESXi, or a small config ISO on Hyper-V.</p>
     <div class="grid g3" style="margin-top:24px">
-      <div class="card"><h3>VMware vSphere</h3><p>Deploy OVF Template, map the decoy network to a port group and fill in the properties. ESXi 6.7 and later.</p></div>
+      <div class="card"><h3>VMware vSphere</h3><p>Deploy OVF Template, map the decoy network to a port group and fill in the properties. ESXi 6.7 and later; proven on vCenter with ESXi 8.</p></div>
       <div class="card"><h3>Standalone ESXi</h3><p>Set <code>guestinfo.flytrap.*</code> options on the VM, or attach a config ISO for the first boot.</p></div>
       <div class="card"><h3>Hyper-V</h3><p>The same disk runs as a Generation 1 VM. A build script makes the VHDX and config ISO, and a PowerShell script creates the VM.</p></div>
     </div>
@@ -191,12 +191,12 @@ nmap -sS -sV &lt;decoy-ip&gt;     # then expect one email, with the ports and se
     <div>
       <div class="eyebrow">Get involved</div>
       <h2>Help make it better.</h2>
-      <p class="muted">Flytrap is new, open and free. It has been tested under QEMU and Hyper-V, but not yet on many real networks. A sysadmin who deploys it and says what gave the decoy away is worth as much as a pull request.</p>
+      <p class="muted">Flytrap is new, open and free. It runs on a production vCenter (ESXi 8) and has been tested under QEMU and Hyper-V, but not yet on many networks. A sysadmin who deploys it and says what gave the decoy away is worth as much as a pull request.</p>
       <div class="btns"><a class="btn btn-amber" href="mailto:hello@opensecame.com?subject=Flytrap">Get in touch</a><a class="btn btn-outline" href="https://github.com/OpenSecame/Flytrap/issues">Report an issue</a></div>
     </div>
     <div class="card">
       <ul class="ticks" style="margin:0">
-        <li><strong>Try it on real vSphere.</strong> Import on vCenter and standalone ESXi, and tell us how the properties came through.</li>
+        <li><strong>Try it on other vSphere versions.</strong> vCenter on ESXi 8 is proven. Standalone ESXi, guestinfo keys and ESXi 6.7 or 7 still need reports.</li>
         <li><strong>Fool a scanner.</strong> Point your own tools at a decoy and report anything that does not look like the real device.</li>
         <li><strong>Add a persona</strong> for kit that intruders go looking for in your corner of the world.</li>
         <li><strong>Improve the rest:</strong> documentation, more mail providers, packaging for other hypervisors.</li>

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Wrap a stream-optimised VMDK into an OVA with vApp properties for the flytrap.
 
-usage: make_ova.py --vmdk disk.vmdk --capacity-bytes N --version 1.0.2 --out Flytrap-1.0.2.ova
+usage: make_ova.py --vmdk disk.vmdk --capacity-bytes N --version 1.0.3 --out Flytrap-1.0.3.ova
 """
 import argparse
 import hashlib
@@ -60,6 +60,8 @@ PROPS = [
     ("syslog", "Syslog target", "udp://host:514 or tcp://host:514. Blank = off.", "", "4. Alerting", {}),
     ("whitelist", "Scanner whitelist", "Comma-separated IPs/CIDRs of your own vulnerability scanners: logged, "
      "never emailed.", "", "4. Alerting", {}),
+    ("whitelist_snmp", "SNMP-only whitelist", "Comma-separated IPs/CIDRs (print servers, monitoring) whose SNMP "
+     "queries are logged but never emailed. Anything else they do still alerts.", "", "4. Alerting", {}),
     ("snmp_communities", "SNMP communities answered", "Communities the SNMP decoy answers (all are logged).",
      "public", "4. Alerting", {}),
     ("apt_proxy", "APT proxy", "Optional http://ip:port for security updates; otherwise Debian mirrors direct.",
@@ -115,7 +117,7 @@ def ovf(name: str, vmdk_name: str, vmdk_size: int, capacity: int, version: str) 
   <VirtualSystem ovf:id="{name}">
     <Info>Internal-network flytrap appliance</Info>
     <Name>{name}</Name>
-    <OperatingSystemSection ovf:id="96" vmw:osType="debian11_64Guest">
+    <OperatingSystemSection ovf:id="96" vmw:osType="debian10_64Guest">
       <Info>Debian GNU/Linux 12 (64-bit)</Info>
     </OperatingSystemSection>
     <VirtualHardwareSection ovf:transport="com.vmware.guestInfo">
@@ -193,7 +195,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--vmdk", required=True)
     ap.add_argument("--capacity-bytes", type=int, required=True)
-    ap.add_argument("--version", default="1.0.2")
+    ap.add_argument("--version", default="1.0.3")
     ap.add_argument("--name", default="Flytrap")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()

@@ -59,6 +59,7 @@ class Hub:
         self.aggregator = aggregator
         self.syslog = syslog_sender
         self.white = cfg.whitelist.nets()
+        self.white_snmp = cfg.whitelist.snmp_nets()
         self.admin = cfg.admin_nets()
         self.infra = {ip for ip in cfg.infra_ips}
         self.addr_map: dict[str, object] = {}     # local ip -> Interface
@@ -82,12 +83,18 @@ class Hub:
         if iface is not None:
             self.addr_map[ip] = iface
 
-    def is_whitelisted(self, ip: str) -> bool:
+    def is_whitelisted(self, ip: str, ev: Event | None = None) -> bool:
+        """Whitelisted on every service, or (for an SNMP event or a UDP/161 probe) SNMP-only."""
         try:
             a = ipaddress.ip_address(ip)
         except ValueError:
             return False
-        return any(a in n for n in self.white)
+        if any(a in n for n in self.white):
+            return True
+        if ev is not None and self.white_snmp and (
+                ev.kind == "snmp" or (ev.kind == "udp" and ev.dst_port == 161)):
+            return any(a in n for n in self.white_snmp)
+        return False
 
     def is_admin_mgmt(self, ip: str, dport: int) -> bool:
         if dport != self.cfg.admin_ssh_port:
@@ -111,7 +118,7 @@ class Hub:
         ev.username = None if ev.username is None else clean(ev.username, 128)
         ev.password = None if ev.password is None else clean(ev.password, 128)
 
-        white = self.is_whitelisted(ev.src_ip)
+        white = self.is_whitelisted(ev.src_ip, ev)
         if white:
             ev.detail["whitelisted"] = True
         if not white or self.cfg.whitelist.syslog:
