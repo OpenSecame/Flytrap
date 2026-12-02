@@ -1,0 +1,27 @@
+<h2 id="PageTitle" class="pageTitle">Sign In</h2>
+<div id="SignInError" class="errorBox" style="{{error_style}}" role="alert">
+  <span class="errorIcon" aria-hidden="true">!</span><span id="SignInErrorText">The password you entered is incorrect. Please try again.</span>
+</div>
+<p class="intro">Select an access code, then enter the password to sign in.</p>
+<form id="SignInForm" method="post" action="/hp/device/SignIn/Index" autocomplete="off">
+  <input type="hidden" name="CSRFToken" value="{{csrf}}" />
+  <input type="hidden" name="ReturnUrl" value="{{return_url}}" />
+  <table class="formTable">
+    <tr><td class="lbl"><label for="agentIdSelect">Access Code:</label></td>
+      <td><select id="agentIdSelect" name="agentIdSelect" onchange="Ews.agentChanged(this)">
+        <option value="hp_EmbeddedPin_v1" selected="selected">Administrator Access Code</option>
+        <option value="hp_EmbeddedPin_v2">Device User Access Code</option>
+        <option value="hp_WindowsAuth">Windows</option>
+      </select></td></tr>
+    <tr id="UserNameRow" style="display:none"><td class="lbl"><label for="UserNameTextBox">User Name:</label></td>
+      <td><input id="UserNameTextBox" name="UserNameTextBox" type="text" maxlength="256" disabled="disabled" /></td></tr>
+    <tr><td class="lbl"><label for="PasswordTextBox">Password:</label></td>
+      <td><input id="PasswordTextBox" name="PasswordTextBox" type="password" maxlength="256" /></td></tr>
+    <tr id="DomainRow" style="display:none"><td class="lbl"><label for="DomainTextBox">Windows Domain:</label></td>
+      <td><input id="DomainTextBox" name="DomainTextBox" type="text" maxlength="256" value="ACME" disabled="disabled" /></td></tr>
+  </table>
+  <div class="buttonRow">
+    <input id="signInOk" name="signInOk" class="hpButton primary" type="submit" value="Sign In" />
+    <input id="signInCancel" class="hpButton" type="button" value="Cancel" onclick="location.href='/hp/device/DeviceStatus/Index'" />
+  </div>
+</form>

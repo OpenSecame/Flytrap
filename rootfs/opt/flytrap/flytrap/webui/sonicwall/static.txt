@@ -1,0 +1,7 @@
+# url path                                                file
+/favicon.ico                                              @favicon:bar:ffffff:ff791a
+/sonicui/7/login/favicon.ico                              @favicon:bar:ffffff:ff791a
+/sonicui/7/login/styles.8c2d1a7e3f9b4c6d.css              styles.css
+/sonicui/7/login/main.4f1e9a2b7c3d5e8f.js                 main.js
+/sonicui/7/login/assets/images/sonicwall-logo.svg         logo.svg
+/swl_vo.css                                               vo.css

@@ -1,0 +1,22 @@
+html,body{margin:0;padding:0;height:100%}
+body{font-family:'Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;color:#fff;background:#232b35;-webkit-font-smoothing:antialiased}
+#logonbelt-topshadow{height:0}
+#logonbox-container{position:absolute;top:0;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:center}
+#logonbelt{width:100%;background:rgba(0,0,0,.28);padding:34px 0 40px;border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06)}
+#logonbox-logoarea{text-align:center;margin-bottom:26px}
+#logonbox-innerbox{width:470px;margin:0 auto}
+.logonbox-title{font-size:22px;font-weight:300;text-align:center;margin-bottom:24px;color:#fff}
+.field{display:flex;align-items:center;margin-bottom:14px}
+.field .left{width:150px;text-align:right;padding-right:16px;flex:none}
+.field .right{flex:1}
+.plain{color:#dfe5eb;font-size:14px}
+.prompt_input{width:100%;max-width:290px;height:34px;box-sizing:border-box;border:1px solid #6d7a88;background:#fff;color:#222;font-size:14px;padding:0 9px;border-radius:0}
+.prompt_input:focus{outline:none;border-color:#42a5e8;box-shadow:0 0 0 1px #42a5e8}
+.custombutton{min-width:120px;height:36px;border:0;background:#1f7ec2;color:#fff;font-size:14px;font-family:inherit;cursor:pointer;padding:0 22px}
+.custombutton:hover{background:#2a8fd6}
+.custombutton:disabled{opacity:.6;cursor:default}
+.feedbackStyleError{display:none;margin:6px 0 0 166px;max-width:290px;color:#ffb3a8;font-size:13.5px;line-height:1.4}
+.feedback-icon{display:inline-block;width:16px;height:16px;line-height:16px;border-radius:50%;background:#e0513e;color:#fff;font-weight:bold;font-size:11px;text-align:center;margin-right:7px;vertical-align:1px}
+.footer{position:absolute;bottom:14px;width:100%;text-align:center;color:#8a97a5;font-size:11px}
+.loading{position:fixed;top:0;left:0;right:0;height:3px;background:#1f7ec2}
+@media (max-width:540px){#logonbox-innerbox{width:92%}.field{display:block}.field .left{width:auto;text-align:left;padding:0 0 5px}.feedbackStyleError{margin-left:0}}

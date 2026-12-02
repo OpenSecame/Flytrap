@@ -1,0 +1,12 @@
+body { margin: 0; background: #f1f2f4; font-family: Roboto, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 13px; color: #33363b; }
+#voHeader { background: #1a1f26; color: #fff; padding: 12px 24px; display: flex; align-items: center; }
+#voHeader span { font-size: 18px; font-weight: 300; margin-left: 18px; padding-left: 18px; border-left: 1px solid #4a5059; }
+#voBox { width: 380px; margin: 90px auto 0; background: #fff; border-top: 3px solid #ff791a; box-shadow: 0 1px 5px rgba(0, 0, 0, .15); padding: 26px 32px 28px; }
+.voTitle { font-size: 20px; margin-bottom: 18px; color: #22262b; }
+#voBox td { padding: 5px 4px; }
+#voBox td.lbl { text-align: right; color: #5c6168; }
+#voBox input[type=text], #voBox input[type=password], #voBox select { width: 200px; height: 28px; box-sizing: border-box; border: 1px solid #c8ccd1; border-radius: 2px; padding: 0 6px; font: inherit; }
+.voErr { display: none; color: #d93025; margin: 10px 0 0 4px; }
+.voBtn { text-align: right; margin-top: 16px; }
+.voBtn input { background: #ff791a; color: #fff; border: 0; border-radius: 3px; padding: 8px 26px; font: inherit; cursor: pointer; }
+#voFooter { text-align: center; color: #9aa0a6; font-size: 11px; margin-top: 40px; }

@@ -1,0 +1,18 @@
+# url path                                  file
+/favicon.ico                                @favicon:bar:049fd9:ffffff
+/css/cucm-landing.css                       cucm-landing.css
+/ccmadmin/images/favicon.ico                @favicon:bar:049fd9:ffffff
+/ccmadmin/css/cucm-login.css                cucm-login.css
+/ccmadmin/scripts/login.js                  login.js
+/ccmservice/images/favicon.ico              @favicon:bar:049fd9:ffffff
+/ccmservice/css/cucm-login.css              cucm-login.css
+/ccmservice/scripts/login.js                login.js
+/cmplatform/images/favicon.ico              @favicon:bar:049fd9:ffffff
+/cmplatform/css/cucm-login.css              cucm-login.css
+/cmplatform/scripts/login.js                login.js
+/drf/images/favicon.ico          @favicon:bar:049fd9:ffffff
+/drf/css/cucm-login.css          cucm-login.css
+/drf/scripts/login.js          login.js
+/cucreports/images/favicon.ico          @favicon:bar:049fd9:ffffff
+/cucreports/css/cucm-login.css          cucm-login.css
+/cucreports/scripts/login.js          login.js

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="loginApp">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iDRAC9</title>
+<link rel="icon" type="image/x-icon" href="/restgui/favicon.ico">
+<link rel="stylesheet" type="text/css" href="/restgui/css/login.css">
+<script type="text/javascript" src="/restgui/js/login.js"></script>
+</head>
+<body class="login-page" onload="initLogin()">
+<div id="loginContainer" class="login-container">
+  <div class="login-banner">
+    <img class="dell-logo" src="/restgui/images/dell-logo.svg" alt="Dell">
+    <div class="product">
+      <div class="product-name">iDRAC9</div>
+      <div class="product-desc">Integrated Dell Remote Access Controller 9</div>
+      <div class="license">Enterprise</div>
+    </div>
+    <dl class="sysinfo">
+      <dt>Host Name</dt><dd id="hostName">{{hostname}}</dd>
+      <dt>System</dt><dd id="systemModel">{{model}}</dd>
+      <dt>Service Tag</dt><dd id="serviceTag">{{serial}}</dd>
+      <dt>iDRAC Firmware Version</dt><dd id="fwVersion">{{firmware}}</dd>
+    </dl>
+  </div>
+  <div class="login-panel">
+    <h1 class="login-title">Log In</h1>
+    <p class="login-instr">Type the User Name and Password and click Log In.</p>
+    <div id="loginError" class="alert alert-danger" role="alert" style="{{error_style}}"><span class="alert-icon">!</span><span id="loginErrorText">{{error}}</span></div>
+    <form id="loginForm" name="loginForm" method="post" action="/restgui/start.html" autocomplete="off" onsubmit="return doLogin()">
+      <label for="username" class="control-label">Username</label>
+      <input id="username" name="user" type="text" class="form-control" maxlength="16" autocomplete="off">
+      <label for="password" class="control-label">Password</label>
+      <input id="password" name="password" type="password" class="form-control" maxlength="127" autocomplete="off">
+      <label for="domain" class="control-label">Domain</label>
+      <select id="domain" name="domain" class="form-control"><option value="This iDRAC" selected>This iDRAC</option></select>
+      <button id="submit_lbl" type="submit" class="btn btn-primary">Log In</button>
+    </form>
+    <div class="login-links"><a href="/restgui/locale/help/en/login.html" target="_blank">Online Help</a><span class="sep">|</span><a href="https://www.dell.com/support" target="_blank" rel="noopener">Support</a><span class="sep">|</span><a href="#" onclick="return showAbout()">About</a></div>
+  </div>
+</div>
+<div class="login-footer">&copy; 2024 Dell Inc. or its subsidiaries. All rights reserved.</div>
+</body>
+</html>

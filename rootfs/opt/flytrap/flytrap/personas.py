@@ -39,7 +39,7 @@ PERSONAS: dict[str, dict] = {
             {"type": "snmp", "port": 161},
         ],
         "server_header": (f"HP HTTP Server; {HP_MODEL} - {HP_PRODUCT}; Serial Number: {{serial}}; "
-                          "Built: Fri Jun 14, 2024 03:20:41PM {{DLP1CN2425AR}}"),
+                          "Built: Fri Jun 14, 2024 03:20:41PM {{2406048_029607}}"),
         "snmp": {
             "sysDescr": "HP ETHERNET MULTI-ENVIRONMENT,ROM none,JETDIRECT,JD153,EEPROM JSI24090012,CIDATE 06/14/2024",
             "sysObjectID": "1.3.6.1.4.1.11.2.3.9.1",
@@ -84,6 +84,7 @@ PERSONAS: dict[str, dict] = {
         "ttl_hint": 64,
     },
     "vcenter": {
+        "hsts": "max-age=31536000",
         "title": "VMware vCenter Server 8.0",
         "services": [
             {"type": "ssh", "port": 22, "version": "SSH-2.0-OpenSSH_8.8"},
@@ -145,6 +146,7 @@ PERSONAS: dict[str, dict] = {
         "ttl_hint": 64,
     },
     "dell-idrac": {
+        "hsts": "max-age=63072000",
         "title": "iDRAC9",
         "services": [
             {"type": "ssh", "port": 22, "version": "SSH-2.0-OpenSSH_7.4"},
@@ -163,6 +165,7 @@ PERSONAS: dict[str, dict] = {
         "ttl_hint": 64,
     },
     "hpe-ilo": {
+        "hsts": "max-age=31536000",
         "title": "iLO 5",
         "services": [
             {"type": "ssh", "port": 22, "version": "SSH-2.0-mpSSH_0.2.1"},
@@ -352,6 +355,7 @@ PERSONAS: dict[str, dict] = {
         "ttl_hint": 128,
     },
     "fortigate": {
+        "hsts": "max-age=15552000",
         "title": "FortiGate 60F",
         "services": [
             {"type": "ssh", "port": 22, "version": "SSH-2.0-sMkRWNbe"},   # FortiOS sends a random-looking ID
@@ -390,6 +394,7 @@ PERSONAS: dict[str, dict] = {
         "ttl_hint": 64,
     },
     "sonicwall": {
+        "hsts": "max-age=31536000; includeSubDomains",
         "title": "TZ370",
         "services": [
             {"type": "ssh", "port": 22, "version": "SSH-2.0-SonicWall"},

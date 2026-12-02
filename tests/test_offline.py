@@ -1059,5 +1059,61 @@ class EgressAndFlushTests(unittest.TestCase):
         self.assertNotIn("1970", text)
         self.assertIn(time.strftime("%Y-%m-%d", time.gmtime(t0)), text)
 
+
+class WebUiTests(unittest.TestCase):
+    """The per-persona lookalike pages: every listed static file exists, pages render, creds still captured."""
+
+    def setUp(self):
+        from flytrap import webui
+        from flytrap.services import http
+        self.webui, self.http = webui, http
+
+    def test_every_static_route_resolves(self):
+        base = os.path.dirname(self.webui.__file__)
+        sites = [d for d in os.listdir(base) if os.path.isfile(os.path.join(base, d, "static.txt"))]
+        self.assertGreaterEqual(len(sites), 15)
+        for site in sites:
+            for path in self.webui._routes(site):
+                got = self.webui.serve(site, path)
+                self.assertIsNotNone(got, f"{site} {path}")
+                headers, data = got
+                self.assertTrue(data, f"{site} {path} is empty")
+                if path.endswith(".ico"):
+                    self.assertEqual(data[:4], bytes([0, 0, 1, 0]), f"{site} {path} is not an icon")
+
+    def test_static_lookup_refuses_traversal(self):
+        self.assertIsNone(self.webui.static("exchange", "../__init__.py"))
+        self.assertIsNone(self.webui.static("../flytrap", "__init__.py"))
+
+    def test_render_escapes_values(self):
+        out = self.webui.render("exchange", "logon.html", build="15.2.1544", destination='"><script>x</script>',
+                                username="", error_style="")
+        self.assertNotIn("<script>x</script>", out)
+        self.assertNotIn("{{", out)
+
+    def test_no_em_dashes_in_pages(self):
+        base = os.path.dirname(self.webui.__file__)
+        for root, _, files in os.walk(base):
+            for f in files:
+                with open(os.path.join(root, f), "rb") as fh:
+                    self.assertNotIn("\u2014".encode(), fh.read(), os.path.join(root, f))
+
+    def test_hp_windows_sign_in_keeps_the_user_name(self):
+        body = b"agentIdSelect=hp_WindowsAuth&UserNameTextBox=jbloggs&PasswordTextBox=pw1&CSRFToken=x"
+        req = self.http.Request("POST", "/hp/device/SignIn/Index", "", "HTTP/1.1",
+                                {"content-type": "application/x-www-form-urlencoded"}, body)
+        self.assertEqual(self.http._extract_creds(req)[0][:2], ("jbloggs", "pw1"))
+
+
+class CertTests(unittest.TestCase):
+    def test_subject_parsing_and_backdate(self):
+        from flytrap import certs
+        self.assertEqual(certs.parse_subject("/C=US/O=Acme Corp/CN=fw01.acme.local"),
+                         [("C", "US"), ("O", "Acme Corp"), ("CN", "fw01.acme.local")])
+        days = {certs.backdate_days(f"host{i}/nic1") for i in range(50)}
+        self.assertTrue(all(200 <= d < 1100 for d in days))
+        self.assertGreater(len(days), 10)
+        self.assertEqual(certs.backdate_days("a/nic1"), certs.backdate_days("a/nic1"))
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,7 @@
+# url path                                  file
+/favicon.ico                                @favicon:ring:ffffff:1f7ec2
+/vpn/images/AccessGateway.ico               @favicon:ring:ffffff:1f7ec2
+/logon/themes/Default/css/base.css          base.css
+/logon/themes/Default/css/theme.css         theme.css
+/vpn/js/gateway_login_view.js               gateway_login_view.js
+/logon/LogonPoint/init.js                   init.js

@@ -1,0 +1,52 @@
+
+
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head><meta http-equiv="X-UA-Compatible" content="IE=edge" /><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
+	Veeam Backup Enterprise Manager
+</title><link rel="shortcut icon" type="image/x-icon" href="/favicon.ico" /><link href="/Content/css/login.css?v=12.1.2.172" rel="stylesheet" type="text/css" />
+<script type="text/javascript" src="/Scripts/login.js?v=12.1.2.172"></script>
+</head>
+<body class="x-body login-page" onload="Veeam.Login.init()">
+    <form method="post" action="/login.aspx" id="form1" autocomplete="off">
+<div class="aspNetHidden">
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="" />
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="{{viewstate}}" />
+</div>
+<div class="aspNetHidden">
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="C2EE9ABB" />
+	<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="{{eventvalidation}}" />
+</div>
+        <div class="login-wrapper">
+            <div class="login-box">
+                <div class="login-header">
+                    <div class="login-logo" role="img" aria-label="Veeam">
+                        <svg width="132" height="28" viewBox="0 0 132 28" aria-hidden="true"><text x="0" y="23" font-family="'Segoe UI',Tahoma,Arial,sans-serif" font-size="27" font-weight="700" fill="#00b336" letter-spacing="1">VEEAM</text></svg>
+                    </div>
+                    <div class="login-product">Backup Enterprise Manager</div>
+                </div>
+                <div class="login-body">
+                    <div id="loginError" class="login-error" role="alert" style="{{error_style}}">{{error}}</div>
+                    <div class="login-field">
+                        <label for="txtUserName">User name</label>
+                        <input name="username" type="text" id="txtUserName" class="x-form-text" placeholder="DOMAIN\username" value="{{username}}" />
+                    </div>
+                    <div class="login-field">
+                        <label for="txtPassword">Password</label>
+                        <input name="password" type="password" id="txtPassword" class="x-form-text" />
+                    </div>
+                    <div class="login-remember">
+                        <input id="chkRememberMe" type="checkbox" name="chkRememberMe" /><label for="chkRememberMe">Remember me</label>
+                    </div>
+                    <input type="submit" name="btnLogin" value="Log in" id="btnLogin" class="login-button" />
+                </div>
+            </div>
+            <div class="login-footer">
+                Veeam Backup Enterprise Manager 12.1.2.172<br />
+                &copy; 2024 Veeam Software Group GmbH. All rights reserved.
+            </div>
+        </div>
+    </form>
+</body>
+</html>

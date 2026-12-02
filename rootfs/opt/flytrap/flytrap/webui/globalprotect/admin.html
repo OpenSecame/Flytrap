@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>Login</title>
+<link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+<link rel="stylesheet" type="text/css" href="/login/css/login.css">
+<script type="text/javascript">var PAN = {model: "{{model}}", hostname: "{{hostname}}"};</script>
+</head>
+<body class="login-page" onload="document.getElementById('user').focus()">
+<div class="login-wrap">
+  <div class="login-panel">
+    <img class="pan-logo" src="/login/images/logo-pan.svg" alt="">
+    <form name="login" method="POST" action="/php/login.php" autocomplete="off">
+      <input type="hidden" name="prot" value="https:">
+      <input type="hidden" name="server" value="{{server}}">
+      <input type="hidden" name="authType" value="init">
+      <input type="hidden" name="challengeCookie" value="">
+      <input type="hidden" name="challengePwd" value="">
+      <input type="hidden" name="escapeUser" value="">
+      <input type="hidden" name="preauthid" value="">
+      <div class="err" role="alert" style="{{error_style}}">Invalid username or password</div>
+      <input type="text" id="user" name="user" placeholder="Username" class="field">
+      <input type="password" id="passwd" name="passwd" placeholder="Password" class="field">
+      <input type="submit" id="submit" name="ok" value="Log In" class="btn">
+    </form>
+  </div>
+</div>
+</body>
+</html>

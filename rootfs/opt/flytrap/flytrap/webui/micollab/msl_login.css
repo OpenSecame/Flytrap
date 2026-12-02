@@ -1,0 +1,12 @@
+#header{background:#0b2d4f;height:56px;position:relative;border-bottom:3px solid #00a1e0}
+#logo{position:absolute;left:18px;top:13px}
+#product{position:absolute;left:150px;top:19px;color:#fff;font-size:17px;letter-spacing:.3px}
+#hostinfo{position:absolute;right:20px;top:21px;color:#9fc3dc;font-size:12px}
+#bar{background:#d5dde3;color:#0b2d4f;font-weight:bold;padding:7px 20px;border-bottom:1px solid #c0cad2}
+#main{padding:50px 20px 80px}
+#loginpanel{width:460px;margin:0 auto;background:#fff;border:1px solid #c8d1d8;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:22px 30px 18px}
+#loginpanel h1{font-size:18px;font-weight:normal;color:#0b2d4f;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid #e1e6ea}
+#loginpanel .intro{color:#555;line-height:1.45;margin:0 0 14px}
+.formtable{margin:0 auto}
+.error{display:none;background:#fdecea;border:1px solid #e3a49c;color:#a8261b;padding:7px 10px;margin:0 0 12px;font-weight:bold}
+#footer{position:fixed;bottom:0;left:0;right:0;background:#0b2d4f;color:#9fb4c6;font-size:11px;padding:7px 20px;text-align:center}

@@ -1,0 +1,9 @@
+# url path                                   file
+/favicon.ico                                 @favicon:grid:ffffff:0079b8
+/static/css/landing.css                      landing.css
+/static/js/landing.js                        landing.js
+/static/img/vmw-logo.svg                     vmw-logo.svg
+/websso/favicon.ico                          @favicon:grid:ffffff:0079b8
+/websso/resources/css/login.css              login.css
+/websso/resources/js/websso.js               websso.js
+/websso/resources/img/vmw-logo.svg           vmw-logo.svg

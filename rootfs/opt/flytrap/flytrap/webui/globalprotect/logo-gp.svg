@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 54" width="220" height="54">
+  <circle cx="27" cy="27" r="21" fill="none" stroke="#0d5fa6" stroke-width="4"/>
+  <ellipse cx="27" cy="27" rx="9" ry="21" fill="none" stroke="#0d5fa6" stroke-width="3"/>
+  <path d="M7 20h40M7 34h40" stroke="#0d5fa6" stroke-width="3"/>
+  <text x="58" y="35" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#404040">GlobalProtect</text>
+</svg>

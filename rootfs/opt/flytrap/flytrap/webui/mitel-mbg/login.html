@@ -1,0 +1,42 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<title>Mitel Standard Linux - Server Manager</title>
+<link rel="shortcut icon" href="/server-common/favicon.ico" type="image/x-icon" />
+<link rel="stylesheet" type="text/css" href="/server-common/css/sme_core.css" />
+<link rel="stylesheet" type="text/css" href="/server-common/css/msl_login.css" />
+<script type="text/javascript" src="/server-common/js/login.js"></script>
+</head>
+<body class="login" onload="loginFocus();">
+<div id="header">
+  <div id="logo">
+    <svg width="104" height="30" viewBox="0 0 104 30" aria-label="Mitel" role="img"><rect x="0" y="5" width="20" height="20" rx="3" fill="#00a1e0"/><path d="M4 21V9l6 7 6-7v12" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/><text x="27" y="23" font-family="Arial,Helvetica,sans-serif" font-size="21" font-weight="bold" fill="#ffffff" letter-spacing=".5">Mitel</text></svg>
+  </div>
+  <div id="product">Mitel Standard Linux</div>
+  <div id="hostinfo">{{fqdn}}</div>
+</div>
+<div id="bar">Server Manager</div>
+<div id="main">
+  <div id="loginpanel">
+    <h1>Server Manager login</h1>
+    <p class="intro">Please enter your administrator username and password to access the server manager for <b>{{hostname}}</b>.</p>
+    <div class="error" id="loginError" style="{{error_style}}">{{error}}</div>
+    <form method="post" action="/server-manager/login" name="loginForm" id="loginForm" autocomplete="off">
+      <input type="hidden" name="back" value="{{back}}" />
+      <table class="formtable" cellspacing="0" cellpadding="0">
+        <tr><td class="sme-noborders-label"><label for="username">Username</label></td>
+            <td class="sme-noborders-content"><input type="text" id="username" name="username" size="24" maxlength="64" value="" /></td></tr>
+        <tr><td class="sme-noborders-label"><label for="password">Password</label></td>
+            <td class="sme-noborders-content"><input type="password" id="password" name="password" size="24" maxlength="128" /></td></tr>
+        <tr><td class="sme-noborders-label"><label for="lang">Language</label></td>
+            <td class="sme-noborders-content"><select id="lang" name="lang"><option value="en" selected="selected">English</option><option value="fr">Fran&ccedil;ais</option><option value="de">Deutsch</option><option value="es">Espa&ntilde;ol</option></select></td></tr>
+        <tr><td></td><td class="sme-noborders-content"><input type="submit" class="button" name="action" value="Login" /></td></tr>
+      </table>
+    </form>
+  </div>
+</div>
+<div id="footer">Mitel Standard Linux 11.0.97.0 &nbsp;|&nbsp; Copyright &copy; 2024 Mitel Networks Corporation. All rights reserved.</div>
+</body>
+</html>

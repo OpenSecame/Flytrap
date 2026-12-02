@@ -1,0 +1,6 @@
+# url path                             file
+/favicon.ico                            @favicon:grid:ffffff:333333
+/images/favicon.ico                     @favicon:grid:ffffff:333333
+/stylesheet/login.css                   login.css
+/javascript/login.js                    login.js
+/images/juniper_logo.svg                juniper_logo.svg

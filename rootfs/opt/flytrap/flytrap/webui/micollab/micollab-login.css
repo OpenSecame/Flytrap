@@ -1,0 +1,23 @@
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body.mc-login{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;color:#2b3440;background:#eef1f5 linear-gradient(180deg,#0a4d8c 0,#0a4d8c 220px,#eef1f5 220px)}
+.mc-page{min-height:100%;display:flex;flex-direction:column;align-items:center;padding-top:70px}
+.mc-card{width:380px;background:#fff;border-radius:4px;box-shadow:0 2px 14px rgba(0,30,70,.18);padding:30px 34px 22px}
+.mc-brand{text-align:center;margin-bottom:22px}
+.mc-logo{display:block;margin:0 auto 14px}
+.mc-product{font-size:26px;font-weight:300;color:#0a4d8c;letter-spacing:.3px}
+.mc-subtitle{font-size:13px;color:#6b7785;margin-top:2px}
+.mc-label{display:block;font-size:13px;color:#4a5562;margin:12px 0 5px}
+.mc-input{width:100%;height:36px;border:1px solid #c4ccd6;border-radius:3px;padding:0 10px;font-size:14px;font-family:inherit}
+.mc-input:focus{outline:none;border-color:#0a8bd6;box-shadow:0 0 0 3px rgba(10,139,214,.15)}
+.mc-row{display:flex;justify-content:space-between;align-items:center;margin:14px 0 18px;font-size:12.5px}
+.mc-check{color:#4a5562;cursor:pointer}
+.mc-check input{vertical-align:-2px;margin:0 4px 0 0}
+.mc-link{color:#0a6fc2;text-decoration:none}
+.mc-link:hover{text-decoration:underline}
+.mc-button{width:100%;height:38px;border:0;border-radius:3px;background:#0a8bd6;color:#fff;font-size:15px;font-family:inherit;cursor:pointer}
+.mc-button:hover{background:#0a77b8}
+.mc-error{display:none;background:#fdeded;border-left:4px solid #d93025;color:#a1231b;padding:9px 12px;font-size:13px;margin-bottom:6px}
+.mc-lang{text-align:center;margin-top:20px}
+.mc-lang select{border:0;background:transparent;color:#5d6875;font-family:inherit;font-size:12.5px;cursor:pointer}
+.mc-footer{margin-top:26px;font-size:11.5px;color:#7a8592}

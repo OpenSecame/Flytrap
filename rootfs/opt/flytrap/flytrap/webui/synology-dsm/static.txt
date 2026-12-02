@@ -1,0 +1,6 @@
+# url path                                file
+/favicon.ico                              @favicon:grid:ffffff:2a6ad3
+/webman/favicon.ico                       @favicon:grid:ffffff:2a6ad3
+/webman/sds.js                            sds.js
+/webman/resources/css/login.css           login.css
+/webman/resources/images/synology.svg     synology.svg

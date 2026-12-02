@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SonicWall Network Security Login</title>
+  <base href="/sonicui/7/login/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="stylesheet" href="styles.8c2d1a7e3f9b4c6d.css">
+</head>
+<body>
+  <app-root ng-version="12.2.16">
+    <div class="sw-login">
+      <div class="sw-login__brand">
+        <img class="sw-login__logo" src="assets/images/sonicwall-logo.svg" alt="SonicWall">
+        <div class="sw-login__tagline">Network Security</div>
+        <div class="sw-login__model">{{model}}</div>
+      </div>
+      <div class="sw-login__panel">
+        <form id="loginForm" name="loginForm" class="sw-login__form" method="post" action="/api/sonicos/auth" autocomplete="off" novalidate>
+          <h1 class="sw-login__title">Log In</h1>
+          <div class="sw-login__host">{{hostname}}</div>
+          <div class="sw-field">
+            <label for="userName">Username</label>
+            <input id="userName" name="user" type="text" class="sw-input" autocapitalize="off" spellcheck="false" autofocus>
+          </div>
+          <div class="sw-field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" class="sw-input">
+          </div>
+          <div id="loginError" class="sw-login__error" role="alert" style="{{error_style}}">Incorrect name/password.</div>
+          <button id="loginBtn" class="sw-btn sw-btn--primary" type="submit">LOG IN</button>
+          <a class="sw-login__link" href="/sslvpnLogin.html">Virtual Office</a>
+        </form>
+        <div class="sw-login__footer">&copy; 2024 SonicWall. All Rights Reserved.</div>
+      </div>
+    </div>
+  </app-root>
+  <script src="main.4f1e9a2b7c3d5e8f.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# url path                                                        file
+/favicon.ico                                                      @favicon:ring:ffffff:006fff
+/manage/angular/g6d3b7f0b1/images/favicons/favicon.ico            @favicon:ring:ffffff:006fff
+/manage/angular/g6d3b7f0b1/css/app.css                            app.css
+/manage/angular/g6d3b7f0b1/js/login.js                            login.js

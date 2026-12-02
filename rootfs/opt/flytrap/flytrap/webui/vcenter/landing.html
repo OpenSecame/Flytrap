@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ID_VC_Welcome</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="stylesheet" type="text/css" href="/static/css/landing.css">
+<script type="text/javascript" src="/static/js/landing.js"></script>
+</head>
+<body onload="localize()">
+<div class="main-container">
+  <header class="header header-6">
+    <div class="branding">
+      <a href="/" class="nav-link"><img class="vmw-logo" src="/static/img/vmw-logo.svg" alt="VMware"><span class="title" data-i18n="ID_VC_Title">vSphere</span></a>
+    </div>
+    <div class="header-actions">
+      <a class="nav-link" id="downloadCerts" href="/certs/download.zip" data-i18n="ID_VC_DownloadCerts">Download trusted root CA certificates</a>
+    </div>
+  </header>
+  <div class="content-container">
+    <div class="content-area">
+      <div class="row">
+        <div class="col-left">
+          <h1 id="welcomeHeader" data-i18n="ID_VC_GettingStarted">Getting Started</h1>
+          <div class="launch">
+            <a id="launchHtml5" class="btn btn-primary" href="/ui/" data-i18n="ID_VC_LaunchClient">LAUNCH VSPHERE CLIENT</a>
+          </div>
+          <p class="hint" data-i18n="ID_VC_ClientHint">The vSphere Client is the primary interface for connecting to and managing vCenter Server instances and ESXi hosts.</p>
+        </div>
+        <div class="col-right">
+          <h4 data-i18n="ID_VC_Documentation">Documentation</h4>
+          <ul class="list-unstyled">
+            <li><a href="https://docs.vmware.com/en/VMware-vSphere/index.html" target="_blank" rel="noopener" data-i18n="ID_VC_DocCenter">VMware vSphere Documentation Center</a></li>
+            <li><a href="/apiexplorer/" data-i18n="ID_VC_FunctionalAPIs">Functional APIs</a></li>
+          </ul>
+          <h4 data-i18n="ID_VC_ForAdministrators">For Administrators</h4>
+          <ul class="list-unstyled">
+            <li><a href="/folder" data-i18n="ID_VC_DatastoreBrowser">Web-Based Datastore Browser</a></li>
+            <li><a href="/ui/" data-i18n="ID_VC_ClientLink">vSphere Client</a></li>
+          </ul>
+          <h4 data-i18n="ID_VC_ForDevelopers">For Developers</h4>
+          <ul class="list-unstyled">
+            <li><a href="/mob" data-i18n="ID_VC_Mob">Browse objects managed by vSphere</a></li>
+            <li><a href="/apiexplorer/" data-i18n="ID_VC_RestApis">Browse vSphere REST APIs</a></li>
+            <li><a href="https://developer.vmware.com/" target="_blank" rel="noopener" data-i18n="ID_VC_Sdk">vSphere Web Services SDK</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer class="footer"><span data-i18n="ID_VC_Copyright">Copyright &copy; 1998-2024 VMware, Inc. All rights reserved.</span> <span class="build">vCenter Server {{version}} build-{{build}}</span></footer>
+</div>
+</body>
+</html>

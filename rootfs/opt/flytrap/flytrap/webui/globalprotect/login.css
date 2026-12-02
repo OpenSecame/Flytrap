@@ -1,0 +1,16 @@
+/* GlobalProtect portal sign-in */
+html, body { margin: 0; padding: 0; height: 100%; }
+body.login { background: #eceeef; font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 13px; color: #333; }
+#content { display: flex; align-items: center; justify-content: center; min-height: 100%; }
+.login-box { width: 340px; background: #ffffff; border-top: 4px solid #0d5fa6; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); padding: 28px 36px 32px; margin-top: -40px; }
+.logo-row { text-align: center; }
+.logo { height: 54px; }
+.portal-title { font-size: 20px; font-weight: 400; color: #404040; text-align: center; margin: 14px 0 22px; }
+.form-row { margin-bottom: 14px; }
+.form-row label { display: block; font-size: 12px; color: #5b5b5b; margin-bottom: 5px; }
+.input-text { width: 100%; box-sizing: border-box; height: 32px; padding: 0 8px; border: 1px solid #b9bec2; border-radius: 2px; font: inherit; font-size: 14px; color: #222; }
+.input-text:focus { outline: none; border-color: #0d5fa6; box-shadow: 0 0 0 1px #0d5fa6; }
+.buttons { margin-top: 22px; margin-bottom: 0; }
+.button-login { width: 100%; height: 34px; border: 0; border-radius: 2px; background: #0d5fa6; color: #fff; font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .6px; cursor: pointer; }
+.button-login:hover { background: #0b528f; }
+.msg-error { display: none; background: #fdecea; border-left: 3px solid #d0342c; color: #a4241d; padding: 8px 10px; margin-bottom: 16px; font-size: 12px; }

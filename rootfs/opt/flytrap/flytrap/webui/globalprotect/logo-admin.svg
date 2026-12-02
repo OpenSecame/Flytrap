@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 44" width="200" height="44">
+  <path d="M6 30l10-18 10 18M18 34l10-18 10 18" fill="none" stroke="#fa582d" stroke-width="4" stroke-linejoin="round"/>
+  <text x="48" y="28" font-family="Helvetica, Arial, sans-serif" font-size="19" fill="#333">paloalto</text>
+  <text x="129" y="28" font-family="Helvetica, Arial, sans-serif" font-size="9" letter-spacing="1" fill="#333">NETWORKS</text>
+</svg>

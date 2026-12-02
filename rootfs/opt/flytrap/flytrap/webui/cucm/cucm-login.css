@@ -1,0 +1,25 @@
+html,body{margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#333;background:#fff}
+.banner{background:#fff;border-bottom:1px solid #cfd5da;height:62px}
+.bannerLogo{width:90px;padding:0 6px 0 16px;vertical-align:middle}
+.bannerTitle{font-size:20px;color:#39434d;vertical-align:bottom;padding-top:10px;white-space:nowrap}
+.bannerSub{font-size:12px;color:#6f7d88;vertical-align:top;padding-bottom:8px}
+.bannerNav{text-align:right;padding-right:16px;vertical-align:middle;white-space:nowrap;font-weight:bold;color:#39434d}
+.bannerNav select{font:12px Arial,Helvetica,sans-serif;margin:0 4px;max-width:240px}
+.navGo{font:12px Arial,Helvetica,sans-serif}
+.menubar{height:24px;background:#3a4753;border-bottom:3px solid #049fd9}
+.content{padding:48px 20px 40px}
+.loginTable{width:430px;border:1px solid #b9c2c9;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.loginHeader{background:#e8ebef;border-bottom:1px solid #b9c2c9;padding:8px 12px;font-size:14px;font-weight:bold;color:#39434d}
+.loginBody{padding:16px 22px 18px}
+.fields{margin:0 auto}
+.fields td{padding:5px 4px}
+.fields .lbl{text-align:right;padding-right:10px;color:#39434d;font-weight:bold}
+.fields input[type=text],.fields input[type=password]{width:200px;font:12px Arial,Helvetica,sans-serif;border:1px solid #9aa5ae;padding:3px 4px}
+.btns{padding-top:10px !important}
+.cuesButton{font:12px Arial,Helvetica,sans-serif;min-width:62px;padding:3px 10px;background:#f2f4f5 linear-gradient(#fff,#e3e7ea);border:1px solid #8c98a2;border-radius:2px;cursor:pointer}
+.cuesButton:hover{background:#e8ebef}
+.loginError{display:none;color:#c00;font-weight:bold;margin:0 0 12px;padding:6px 8px;background:#fff3f3;border:1px solid #e6b3b3}
+.errIcon{display:inline-block;width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;background:#c00;color:#fff;font-size:10px;margin-right:6px}
+.legal{width:600px;margin:36px auto 0;color:#6f7d88;font-size:11px;line-height:1.5;text-align:center}
+.legal p{margin:0 0 8px}

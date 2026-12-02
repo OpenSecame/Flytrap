@@ -1,0 +1,6 @@
+# url path                     file
+/favicon.ico                   @favicon:grid:ffffff:0079b8
+/ui/favicon.ico                @favicon:grid:ffffff:0079b8
+/ui/styles.css                 styles.css
+/ui/login.js                   login.js
+/ui/assets/vmw-logo.svg        vmw-logo.svg

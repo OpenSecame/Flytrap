@@ -1,0 +1,6 @@
+# url path                                                file
+/favicon.ico                                              @favicon:bar:ffffff:0a5ca8
+/ext-js/web-pages/login/css/login.css                     login.css
+/ext-js/web-pages/login/js/login.js                       login.js
+/ext-js/web-pages/login/images/zyxel-logo.svg             logo.svg
+/ext-js/app/common/zld_product_spec.js                    zld_product_spec.js

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{product}}&nbsp;&nbsp;&nbsp;{{ip}}</title>
+<link rel="shortcut icon" href="/hp/device/Content/Images/favicon.ico" type="image/x-icon" />
+<link href="/hp/device/Content/Styles/Ews.css" rel="stylesheet" type="text/css" />
+<script type="text/javascript" src="/hp/device/Scripts/Ews.js"></script>
+</head>
+<body id="{{page_id}}" class="ews">
+<div id="masthead">
+  <div id="mastheadLogo"><img src="/hp/device/Content/Images/HpLogo.svg" alt="HP" width="44" height="44" /></div>
+  <div id="mastheadTitle">
+    <h1 id="productName">{{product}}</h1>
+    <div id="deviceInfo"><span id="hostName">{{hostname}}</span><span id="ipAddress">{{ip}}</span></div>
+  </div>
+  <div id="mastheadTools">
+    <a id="SignInLink" class="signIn" href="/hp/device/SignIn/Index">Sign In</a>
+    <span class="sep">|</span>
+    <a id="HelpLink" href="#" onclick="return false;" title="Help">?</a>
+  </div>
+</div>
+<div id="tabBar">
+  <ul id="TabMenu">
+    <li id="InformationTab" class="{{tab_info}}"><a href="/hp/device/DeviceStatus/Index">Information</a></li>
+    <li id="GeneralTab"><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fDeviceInformation%2fIndex">General</a></li>
+    <li id="PrintTab"><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fPrintOptions%2fIndex">Print</a></li>
+    <li id="SuppliesTab"><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fSuppliesSettings%2fIndex">Supplies</a></li>
+    <li id="TroubleshootingTab"><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fReportsAndTests%2fIndex">Troubleshooting</a></li>
+    <li id="SecurityTab" class="{{tab_sec}}"><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fGeneralSecurity%2fIndex">Security</a></li>
+    <li id="WebServicesTab"><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fWebServices%2fIndex">HP Web Services</a></li>
+    <li id="NetworkingTab"><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fNetIdentification%2fIndex">Networking</a></li>
+  </ul>
+</div>
+<div id="pageBody">
+  <div id="leftNav">
+    <ul class="navList">
+      <li id="DeviceStatusNav" class="{{nav_status}}"><a href="/hp/device/DeviceStatus/Index">Device Status</a></li>
+      <li><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fJobLog%2fIndex">Job Log</a></li>
+      <li><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fConfigurationPage%2fIndex">Configuration Page</a></li>
+      <li><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fSuppliesStatus%2fIndex">Supplies Status Page</a></li>
+      <li><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fEventLog%2fIndex">Event Log Page</a></li>
+      <li><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fUsagePage%2fIndex">Usage Page</a></li>
+      <li><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fDeviceInformation%2fView">Device Information</a></li>
+      <li><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fControlPanelSnapshot%2fIndex">Control Panel Snapshot</a></li>
+      <li><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fPrint%2fIndex">Print</a></li>
+      <li><a href="/hp/device/SignIn/Index?ReturnUrl=%2fhp%2fdevice%2fOpenSourceLicenses%2fIndex">Open Source Licenses</a></li>
+      <li id="SignInNav" class="{{nav_signin}}"><a href="/hp/device/SignIn/Index">Sign In</a></li>
+    </ul>
+  </div>
+  <div id="contentPane">
+{{content_html}}
+  </div>
+</div>
+<div id="footer">
+  <a href="#" onclick="return false;">HP Instant Support</a><span class="sep">|</span><a href="#" onclick="return false;">Shop for Supplies</a><span class="sep">|</span><a href="#" onclick="return false;">Product Support</a>
+</div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="-1">
+<title>Cisco Unified CM Console</title>
+<link rel="shortcut icon" href="/{{app}}/images/favicon.ico" type="image/x-icon">
+<link rel="stylesheet" type="text/css" href="/{{app}}/css/cucm-login.css">
+<script type="text/javascript" src="/{{app}}/scripts/login.js"></script>
+</head>
+<body onload="loginInit()">
+<table class="banner" width="100%" cellspacing="0" cellpadding="0">
+  <tr>
+    <td class="bannerLogo" rowspan="2">
+      <svg width="84" height="34" viewBox="0 0 84 34" role="img" aria-label="Cisco"><text x="0" y="24" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="bold" fill="#049fd9" letter-spacing="1">CISCO</text></svg>
+    </td>
+    <td class="bannerTitle">{{heading}}</td>
+    <td class="bannerNav" rowspan="2">
+      <form name="navForm" action="/{{app}}/showHome.do" method="get">
+        <label for="navSelect">Navigation</label>
+        <select id="navSelect" name="navApp">
+          <option value="/ccmadmin/showHome.do"{{sel_ccmadmin}}>Cisco Unified CM Administration</option>
+          <option value="/ccmservice/showHome.do"{{sel_ccmservice}}>Cisco Unified Serviceability</option>
+          <option value="/cucreports/showHome.do">Cisco Unified Reporting</option>
+          <option value="/cmplatform/showHome.do"{{sel_cmplatform}}>Cisco Unified OS Administration</option>
+          <option value="/drf/showHome.do">Disaster Recovery System</option>
+        </select>
+        <input type="button" class="navGo" value="Go" onclick="navGo()">
+      </form>
+    </td>
+  </tr>
+  <tr><td class="bannerSub">For Cisco Unified Communications Solutions</td></tr>
+</table>
+<div class="menubar">&nbsp;</div>
+
+<div class="content">
+  <table class="loginTable" cellspacing="0" cellpadding="0" align="center">
+    <tr><td class="loginHeader">{{product}}</td></tr>
+    <tr><td class="loginBody">
+      <div class="loginError" id="loginError" style="{{error_style}}">
+        <span class="errIcon">!</span>{{error}}
+      </div>
+      <form name="logonForm" id="logonForm" method="post" action="/{{app}}/j_security_check" autocomplete="off">
+        <input type="hidden" name="appNav" value="{{app}}">
+        <table class="fields" cellspacing="0" cellpadding="0">
+          <tr><td class="lbl"><label for="j_username">Username</label></td>
+              <td><input type="text" id="j_username" name="j_username" size="25" maxlength="128" value=""></td></tr>
+          <tr><td class="lbl"><label for="j_password">Password</label></td>
+              <td><input type="password" id="j_password" name="j_password" size="25" maxlength="128" value=""></td></tr>
+          <tr><td></td>
+              <td class="btns"><input type="submit" class="cuesButton" name="login" value="Login"> <input type="reset" class="cuesButton" value="Reset"></td></tr>
+        </table>
+      </form>
+    </td></tr>
+  </table>
+
+  <div class="legal">
+    <p>Copyright &copy; 1999 - 2021 Cisco Systems, Inc. All rights reserved.</p>
+    <p>This product contains cryptographic features. Import, export, transfer and use of it are subject to the laws of the country of origin and of the country where it is used. By using this product you agree to comply with those laws. If you cannot comply, return this product immediately.</p>
+    <p>Version {{version}} &nbsp; Host {{host}}</p>
+  </div>
+</div>
+</body>
+</html>

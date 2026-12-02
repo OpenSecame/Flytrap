@@ -1,0 +1,25 @@
+html,body{margin:0;height:100%}
+body{font-family:MetricHPE,Metric,Arial,Helvetica,sans-serif;font-size:14px;color:#fff;
+ background:#263040;background:radial-gradient(ellipse at 30% 20%,#425563 0%,#263040 55%,#1a222e 100%)}
+.login-page{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.login-box{width:380px;box-sizing:border-box;padding:36px 40px 26px;background:rgba(20,26,36,.72);border-top:4px solid #01a982;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.brand{display:flex;flex-direction:column}
+.hpe-logo{width:120px;height:34px}
+.brand-sub{font-size:13px;font-weight:700;margin-top:-2px}
+.product{margin:30px 0 6px;line-height:1}
+.product .ilo{font-size:52px;font-weight:300;letter-spacing:.01em}
+.product .gen{font-size:52px;font-weight:700;color:#01a982}
+.server-info{font-size:12px;color:#c6c9ca;line-height:20px;margin-bottom:24px}
+.server-name{font-size:15px;color:#fff;margin-bottom:4px}
+.server-info .k{color:#9aa3ab}
+.field{display:block;width:100%;box-sizing:border-box;height:38px;margin:0 0 14px;padding:0 10px;font:inherit;font-size:14px;color:#fff;
+ background:rgba(255,255,255,.08);border:1px solid #7b8691;border-radius:0}
+.field::placeholder{color:#a5adb4}
+.field:focus{outline:0;border-color:#01a982;box-shadow:0 0 0 1px #01a982}
+.hpe-button{display:block;width:100%;height:40px;margin-top:6px;font:inherit;font-size:15px;font-weight:700;color:#fff;background:#01a982;border:2px solid #01a982;cursor:pointer}
+.hpe-button:hover{background:#008567;border-color:#008567}
+.hpe-button:disabled{opacity:.6;cursor:default}
+.login-error{display:none;margin:0 0 14px;padding:8px 10px;font-size:13px;color:#fff;background:rgba(255,72,96,.18);border-left:4px solid #ff4860}
+.login-links{display:flex;justify-content:space-between;margin-top:20px;font-size:12px}
+.login-links a{color:#c6c9ca;text-decoration:none}.login-links a:hover{color:#fff}
+.login-foot{margin-top:18px;font-size:11px;color:#9aa3ab;text-align:center;line-height:18px}

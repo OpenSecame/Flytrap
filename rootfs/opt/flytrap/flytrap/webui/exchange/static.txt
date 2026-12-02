@@ -1,0 +1,6 @@
+# url path                                                   file
+/favicon.ico                                                  @favicon:ring:ffffff:0072c6
+/owa/auth/15.2.1544/themes/resources/favicon.ico             @favicon:ring:ffffff:0072c6
+/owa/auth/15.2.1544/themes/resources/logon.css               logon.css
+/owa/auth/15.2.1544/themes/resources/owafont_layouts.css     owafont_layouts.css
+/owa/auth/15.2.1544/scripts/premium/flogon.js                flogon.js

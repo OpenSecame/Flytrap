@@ -1,0 +1,4 @@
+# url path                          file
+/favicon.ico                        @favicon:grid:ffffff:00b336
+/Content/css/login.css              login.css
+/Scripts/login.js                   login.js

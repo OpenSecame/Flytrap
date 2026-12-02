@@ -1,0 +1,10 @@
+# url path                              file
+/favicon.ico                            @favicon:bar:ffffff:0a4d8c
+/portal/favicon.ico                     @favicon:bar:ffffff:0a4d8c
+/portal/css/micollab-login.css          micollab-login.css
+/portal/js/micollab-login.js            micollab-login.js
+/awv/favicon.ico                        @favicon:bar:ffffff:0a4d8c
+/server-common/favicon.ico              @favicon:bar:ffffff:00a1e0
+/server-common/css/sme_core.css         sme_core.css
+/server-common/css/msl_login.css        msl_login.css
+/server-common/js/login.js              login.js

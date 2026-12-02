@@ -1,0 +1,22 @@
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Fira Sans","Segoe UI","Helvetica Neue",Arial,sans-serif;font-size:13px;color:#2b3f52}
+.login-bg{position:fixed;inset:0;background:#3b6fb6;
+ background:radial-gradient(ellipse at 15% 85%,rgba(118,214,224,.75) 0%,rgba(118,214,224,0) 45%),
+  radial-gradient(ellipse at 85% 15%,rgba(160,120,230,.55) 0%,rgba(160,120,230,0) 50%),
+  linear-gradient(140deg,#2f5fb0 0%,#4a8fd8 45%,#6fb8e2 100%)}
+.login-dialog{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:360px;box-sizing:border-box;padding:40px 40px 28px;
+ background:rgba(255,255,255,.96);border-radius:20px;box-shadow:0 10px 40px rgba(0,30,80,.28);text-align:center}
+.login-title{font-size:26px;font-weight:500;color:#2b3f52;margin:0 0 30px;word-break:break-all}
+.input-wrap{margin:0 0 14px}
+.login-textfield{width:100%;box-sizing:border-box;height:40px;padding:0 14px;font:inherit;font-size:14px;color:#2b3f52;
+ background:#f3f6f9;border:1px solid #d7dee6;border-radius:8px;outline:none}
+.login-textfield:focus{border-color:#2a6ad3;background:#fff;box-shadow:0 0 0 3px rgba(42,106,211,.15)}
+.login-checkbox{display:flex;align-items:center;justify-content:flex-start;font-size:13px;color:#53647a;margin:2px 0 10px;cursor:pointer}
+.login-checkbox input{margin:0 8px 0 2px}
+.login-error{display:none;color:#e64040;font-size:13px;text-align:left;margin:0 0 10px;line-height:18px}
+.login-btn{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;margin:12px 0 4px;border-radius:50%;border:0;
+ background:#2a6ad3;cursor:pointer;box-shadow:0 3px 10px rgba(42,106,211,.4)}
+.login-btn:hover{background:#2159b8}.login-btn:disabled{background:#9bb8e8;box-shadow:none;cursor:default}
+.login-links{margin-top:18px;font-size:12px}.login-links a{color:#2a6ad3;text-decoration:none}
+.login-footer{position:fixed;left:0;right:0;bottom:22px;text-align:center}
+.syno-logo{height:24px;opacity:.9}

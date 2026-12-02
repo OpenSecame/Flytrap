@@ -1,0 +1,6 @@
+# url path                          file
+/favicon.ico                        @favicon:ring:ffffff:0076ce
+/restgui/favicon.ico                @favicon:ring:ffffff:0076ce
+/restgui/css/login.css              login.css
+/restgui/js/login.js                login.js
+/restgui/images/dell-logo.svg       dell-logo.svg

@@ -1,0 +1,6 @@
+# url path                       file
+/favicon.ico                      @favicon:bar:ffffff:3dcd58
+/images/favicon.ico               @favicon:bar:ffffff:3dcd58
+/css/logon.css                    logon.css
+/scripts/logon.js                 logon.js
+/images/se_logo.svg               se_logo.svg

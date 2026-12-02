@@ -1,0 +1,24 @@
+html,body{margin:0;height:100%}
+body{font-family:Metropolis,"Avenir Next","Helvetica Neue",Arial,sans-serif;font-size:14px;color:#565656;
+ background-color:#0e1a20;
+ background-image:radial-gradient(ellipse at 78% 30%,rgba(0,149,211,.45) 0%,rgba(0,149,211,0) 45%),
+  radial-gradient(ellipse at 95% 90%,rgba(98,165,24,.25) 0%,rgba(98,165,24,0) 40%),
+  linear-gradient(135deg,#1b2a32 0%,#0e1a20 55%,#06263a 100%)}
+.login-wrapper{display:flex;flex-direction:column;justify-content:center;min-height:100%;padding-left:6%}
+.login{background:#fafafa;width:408px;box-sizing:border-box;padding:24px 48px 32px;min-height:440px;display:flex;flex-direction:column;
+ box-shadow:0 1px 6px rgba(0,0,0,.4);border-radius:3px}
+.title{margin:24px 0 36px}
+.hint{font-size:13px;font-weight:400;color:#8c8c8c;margin:8px 0 0}
+.vmw-logo{height:20px;filter:invert(1) brightness(.2)}
+.welcome{font-size:26px;font-weight:200;color:#000;margin:20px 0 0;letter-spacing:-.01em}
+.welcome sup{font-size:12px;vertical-align:super}
+.login-group{display:flex;flex-direction:column}
+.lbl{font-size:12px;color:#565656;margin:0 0 2px}
+.login-group input[type=text],.login-group input[type=password]{font-family:inherit;font-size:14px;color:#000;height:32px;margin:0 0 20px;padding:0 6px;
+ border:0;border-bottom:1px solid #9a9a9a;background:transparent;outline:none}
+.login-group input[type=text]:focus,.login-group input[type=password]:focus{border-bottom:2px solid #0072a3}
+.error{display:none;background:#f5dbd9;color:#000;border:1px solid #e62700;border-radius:3px;padding:8px 12px;font-size:13px;margin:0 0 16px}
+.btn{font-family:inherit;height:36px;border-radius:3px;font-size:12px;font-weight:600;letter-spacing:.12em;cursor:pointer;text-transform:uppercase}
+.btn-primary{background:#0072a3;border:1px solid #0072a3;color:#fff}.btn-primary:hover{background:#004d8a}
+.btn-primary:disabled{background:#ccc;border-color:#ccc;color:#565656;cursor:not-allowed}
+.footer{color:#9fb1bb;font-size:11px;margin-top:16px}

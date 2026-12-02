@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/ui/">
+<title>vCenter Server Management</title>
+<link rel="icon" type="image/x-icon" href="/ui/favicon.ico">
+<link rel="stylesheet" href="/ui/styles.css">
+<script src="/ui/login.js"></script>
+</head>
+<body onload="vamiInit()">
+<vami-root>
+<div class="login-wrapper">
+  <form id="loginForm" class="login" method="post" action="/ui/login" autocomplete="off" onsubmit="return vamiLogin()">
+    <section class="title">
+      <img class="vmw-logo" src="/ui/assets/vmw-logo.svg" alt="VMware">
+      <h3 class="welcome">vCenter Server Management</h3>
+      <h5 class="hint">{{fqdn}}</h5>
+    </section>
+    <div class="login-group">
+      <label class="lbl" for="username">User name</label>
+      <input id="username" name="username" type="text" class="username" value="" spellcheck="false" autocapitalize="off">
+      <label class="lbl" for="password">Password</label>
+      <input id="password" name="password" type="password" class="password" value="">
+      <div id="loginError" class="error active" role="alert" style="{{error_style}}">{{error}}</div>
+      <button id="loginButton" type="submit" class="btn btn-primary">LOGIN</button>
+    </div>
+  </form>
+  <div class="footer">Copyright &copy; 1998-2024 VMware, Inc. All rights reserved.</div>
+</div>
+</vami-root>
+</body>
+</html>

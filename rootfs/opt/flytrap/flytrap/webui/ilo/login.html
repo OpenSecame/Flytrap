@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iLO 5</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="stylesheet" type="text/css" href="/css/login.css">
+<script type="text/javascript" src="/js/login.js"></script>
+</head>
+<body onload="loginInit()">
+<div id="loginPage" class="login-page">
+  <div class="login-box">
+    <div class="brand">
+      <img class="hpe-logo" src="/images/hpe-logo.svg" alt="Hewlett Packard Enterprise">
+      <div class="brand-sub">Enterprise</div>
+    </div>
+    <div class="product"><span class="ilo">iLO</span> <span class="gen">5</span></div>
+    <div class="server-info">
+      <div id="serverName" class="server-name">{{product}}</div>
+      <div><span class="k">iLO Hostname:</span> <span id="iloHostname">{{fqdn}}</span></div>
+      <div><span class="k">Serial Number:</span> <span id="serialNumber">{{serial}}</span></div>
+    </div>
+    <form id="loginForm" name="loginForm" method="post" action="/json/login_session" autocomplete="off" onsubmit="return doLogin()">
+      <div id="loginError" class="login-error" role="alert" style="{{error_style}}">{{error}}</div>
+      <input id="username" name="user_login" type="text" class="field" placeholder="Local user name" maxlength="39" autocomplete="off" spellcheck="false">
+      <input id="password" name="password" type="password" class="field" placeholder="Password" maxlength="39" autocomplete="off">
+      <button id="login-form__submit" type="submit" class="hpe-button">Log In</button>
+    </form>
+    <div class="login-links">
+      <a href="/html/login_help.html" target="_blank">Help</a>
+      <a href="#" onclick="return langMenu()">English</a>
+    </div>
+  </div>
+  <div class="login-foot">
+    <div id="iloVersion">iLO 5 {{firmware}}</div>
+    <div>&copy; Copyright 2017-2023 Hewlett Packard Enterprise Development LP</div>
+  </div>
+</div>
+</body>
+</html>

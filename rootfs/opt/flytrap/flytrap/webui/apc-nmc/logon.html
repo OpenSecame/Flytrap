@@ -1,0 +1,54 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Cache-Control" content="no-cache">
+<title>Log On</title>
+<link rel="shortcut icon" href="/images/favicon.ico" type="image/x-icon">
+<link rel="stylesheet" type="text/css" href="/css/logon.css">
+<script type="text/javascript" src="/scripts/logon.js"></script>
+</head>
+<body onload="setLogonFocus();">
+<div id="header">
+  <div id="logo"><img src="/images/se_logo.svg" alt="Schneider Electric" width="200" height="40"></div>
+  <div id="productId">
+    <div class="model">{{ups}}</div>
+    <div class="name">{{hostname}}</div>
+  </div>
+</div>
+<div id="titlebar">Network Management Card</div>
+<div id="content">
+  <div id="logonBox">
+    <div class="boxTitle">Log On</div>
+    <form name="HashForm1" id="HashForm1" action="/Forms/login1" method="post" autocomplete="off" onsubmit="return checkLogon();">
+      <table class="logonTable" cellspacing="0" cellpadding="0">
+        <tr><td class="lbl"><label for="login_username">User Name</label></td>
+          <td><input type="text" id="login_username" name="login_username" size="20" maxlength="64" value=""></td></tr>
+        <tr><td class="lbl"><label for="login_password">Password</label></td>
+          <td><input type="password" id="login_password" name="login_password" size="20" maxlength="64" value=""></td></tr>
+        <tr><td class="lbl"><label for="prefLanguage">Language</label></td>
+          <td><select id="prefLanguage" name="prefLanguage">
+            <option value="00000000" selected>English</option>
+            <option value="00000001">Fran&ccedil;ais</option>
+            <option value="00000002">Italiano</option>
+            <option value="00000003">Deutsch</option>
+            <option value="00000004">Espa&ntilde;ol</option>
+            <option value="00000005">Portugu&ecirc;s</option>
+          </select></td></tr>
+      </table>
+      <div id="logonError" class="logonError" style="{{error_style}}">Your login attempt has failed.</div>
+      <div class="buttons">
+        <input type="submit" class="btnPrimary" name="submit" value="Log On">
+        <input type="reset" class="btn" value="Reset">
+      </div>
+    </form>
+  </div>
+  <div id="sessionNote">Only one user may be logged on to the Network Management Card at a time.</div>
+</div>
+<div id="footer">
+  <div class="links"><a href="#" onclick="return false;">Knowledge Base</a> | <a href="#" onclick="return false;">Product Center</a> | <a href="#" onclick="return false;">Product Support</a></div>
+  <div class="copy">&copy; 2021, Schneider Electric. All rights reserved.</div>
+</div>
+</body>
+</html>

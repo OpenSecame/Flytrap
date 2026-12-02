@@ -1,0 +1,6 @@
+# url path                                         file
+/favicon.ico                                        @favicon:ring:ffffff:0096d6
+/hp/device/Content/Images/favicon.ico               @favicon:ring:ffffff:0096d6
+/hp/device/Content/Styles/Ews.css                   ews.css
+/hp/device/Scripts/Ews.js                           ews.js
+/hp/device/Content/Images/HpLogo.svg                hplogo.svg

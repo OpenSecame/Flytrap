@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html class="syno-login">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="description" content="DiskStation provides a full-featured network attached storage (NAS) solution to help you manage, backup and share data among Windows, Mac and Linux easily.">
+<meta name="keywords" content="Synology,DiskStation,NAS">
+<meta name="application-name" content="Synology DiskStation">
+<title>{{hostname}} - Synology NAS</title>
+<link rel="shortcut icon" href="/webman/favicon.ico?v=72806">
+<link rel="stylesheet" type="text/css" href="/webman/resources/css/login.css?v=1725526909">
+<script type="text/javascript">window.SYNO=window.SYNO||{};SYNO.SDS=SYNO.SDS||{};SYNO.SDS.Session={hostname:"{{hostname}}",version:"72806",fullversion:"72806",isSecureCookie:{{secure_html}},lang:"enu",custom_login_title:"",login_style:"light",preview_modal:false};</script>
+<script type="text/javascript" src="/webman/sds.js?v=1725526909"></script>
+<!-- SYNO.Core.Desktop.SessionData -->
+</head>
+<body class="syno-ux-login" onload="SYNO.SDS.LoginInit()">
+<div id="sds-login-bg" class="login-bg"></div>
+<div id="sds-login-dialog" class="login-dialog">
+  <div class="login-title" id="login-title">{{hostname}}</div>
+  <form id="login-form" name="login-form" method="post" action="/" autocomplete="off" onsubmit="return SYNO.SDS.LoginSubmit()">
+    <div id="step-account" class="login-step">
+      <div class="input-wrap">
+        <input id="login_username" name="account" type="text" class="login-textfield" placeholder="Account" aria-label="Account" autocomplete="username" spellcheck="false" autocapitalize="off" value="{{account}}">
+      </div>
+    </div>
+    <div id="step-password" class="login-step" style="{{password_style}}">
+      <div class="input-wrap">
+        <input id="login_passwd" name="passwd" type="password" class="login-textfield" placeholder="Password" aria-label="Password" autocomplete="current-password">
+      </div>
+      <label class="login-checkbox"><input id="login_rememberme" name="rememberme" type="checkbox" value="1"><span>Stay signed in</span></label>
+    </div>
+    <div id="login-error" class="login-error" role="alert" style="{{error_style}}">{{error}}</div>
+    <button id="login-btn" type="submit" class="login-btn" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="login-links"><a id="forgot-pwd" href="#" onclick="return false">Forgot your password?</a></div>
+  </form>
+</div>
+<div class="login-footer">
+  <img class="syno-logo" src="/webman/resources/images/synology.svg" alt="Synology">
+</div>
+</body>
+</html>

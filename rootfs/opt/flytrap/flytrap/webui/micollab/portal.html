@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<link rel="icon" type="image/x-icon" href="/portal/favicon.ico">
+<link rel="stylesheet" type="text/css" href="/portal/css/micollab-login.css?v=9.8.1.201">
+<script type="text/javascript" src="/portal/js/micollab-login.js?v=9.8.1.201"></script>
+</head>
+<body class="mc-login" onload="mcInit()">
+<div class="mc-page">
+  <div class="mc-card">
+    <div class="mc-brand">
+      <svg class="mc-logo" width="112" height="32" viewBox="0 0 112 32" role="img" aria-label="Mitel"><rect x="0" y="5" width="22" height="22" rx="4" fill="#0a4d8c"/><path d="M5 23V10l6 7.5 6-7.5v13" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><text x="30" y="25" font-family="'Segoe UI',Arial,sans-serif" font-size="23" font-weight="600" fill="#0a4d8c">Mitel</text></svg>
+      <div class="mc-product">MiCollab</div>
+      <div class="mc-subtitle">{{subtitle}}</div>
+    </div>
+    <div id="mc-error" class="mc-error" role="alert" style="{{error_style}}">{{error}}</div>
+    <form id="loginForm" name="loginForm" method="post" action="{{action}}" autocomplete="off">
+      <label class="mc-label" for="j_username">{{user_label}}</label>
+      <input class="mc-input" type="text" id="j_username" name="{{user_field}}" autocapitalize="off" spellcheck="false">
+      <label class="mc-label" for="j_password">Password</label>
+      <input class="mc-input" type="password" id="j_password" name="{{pass_field}}">
+      <div class="mc-row">
+        <label class="mc-check"><input type="checkbox" id="rememberMe" name="rememberMe"> Remember me</label>
+        <a class="mc-link" href="/portal/forgotPassword">Forgot your password?</a>
+      </div>
+      <button type="submit" class="mc-button" id="loginButton">Login</button>
+    </form>
+    <div class="mc-lang">
+      <select id="language" name="language" aria-label="Language">
+        <option value="en_US" selected>English (US)</option><option value="en_GB">English (UK)</option>
+        <option value="fr_CA">Fran&ccedil;ais (Canada)</option><option value="de_DE">Deutsch</option>
+        <option value="es_ES">Espa&ntilde;ol</option><option value="it_IT">Italiano</option><option value="nl_NL">Nederlands</option>
+      </select>
+    </div>
+  </div>
+  <div class="mc-footer">MiCollab Release 9.8 SP1 (9.8.1.201) &nbsp;|&nbsp; &copy; 2024 Mitel Networks Corporation. All rights reserved.</div>
+</div>
+</body>
+</html>

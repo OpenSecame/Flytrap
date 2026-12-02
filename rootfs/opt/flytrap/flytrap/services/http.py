@@ -9,6 +9,7 @@ import time
 import urllib.parse
 from email.utils import formatdate
 
+from .. import webui
 from ..personas import fill
 from .base import Conn
 
@@ -94,25 +95,16 @@ def site_redirect_https(req, ctx, err):
     return 301, {"Location": f"https://{host}{req.path}"}, page("301 Moved Permanently", "<h1>Moved Permanently</h1>")
 
 
-HP_CSS = ("<style>body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f4f4f4;color:#333}"
-          "#hdr{background:#0096d6;color:#fff;padding:10px 20px;font-size:18px}"
-          "#nav{float:left;width:200px;background:#fff;min-height:500px;border-right:1px solid #ccc}"
-          "#nav a{display:block;padding:8px 16px;color:#0096d6;text-decoration:none;font-size:13px}"
-          "#main{margin-left:220px;padding:20px}.box{background:#fff;border:1px solid #ccc;padding:20px;width:420px}"
-          "label{display:block;margin:10px 0 4px;font-size:13px}input,select{width:260px;padding:5px}"
-          ".err{color:#c00;font-size:13px;margin-top:10px}.btn{width:auto;margin-top:14px;padding:6px 18px;"
-          "background:#0096d6;color:#fff;border:0}</style>")
+HP_HDRS = {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block",
+           "Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache", "Expires": "-1"}
 
 
-def _hp_shell(ctx, inner):
-    title = f"{ctx.persona['title']}&nbsp;&nbsp;&nbsp;{ctx.fill['ip']}"
-    nav = ("<div id=\"nav\"><a href=\"/hp/device/DeviceStatus/Index\">Home</a><a>Copy/Print</a><a>Scan/Digital Send</a>"
-           "<a>Fax</a><a>Supplies</a><a>Troubleshooting</a><a>Security</a><a>HP Web Services</a>"
-           "<a>Networking</a></div>")
-    hdr = (f"<div id=\"hdr\">{ctx.persona['title']} &nbsp;&nbsp; {html.escape(ctx.fill['hostname'])} "
-           f"<span style=\"float:right;font-size:13px\"><a style=\"color:#fff\" href=\"/hp/device/SignIn/Index\">"
-           f"Sign In</a></span></div>")
-    return page(title, hdr + nav + f"<div id=\"main\">{inner}</div>", HP_CSS)
+def _hp_shell(ctx, page_id, content_html, signin=False):
+    # FutureSmart EWS frame: masthead (logo, product, host, IP), tab bar, Information left nav
+    return webui.render("hp-ews", "shell.html", product=ctx.persona["title"], hostname=ctx.fill["hostname"],
+                        ip=ctx.fill["ip"], page_id=page_id, content_html=content_html,
+                        tab_info="" if signin else "selected", nav_status="" if signin else "selected",
+                        nav_signin="selected" if signin else "")
 
 
 def site_hp_ews(req, ctx, err):
@@ -120,28 +112,19 @@ def site_hp_ews(req, ctx, err):
     if p == "/":
         return 302, {"Location": "/hp/device/DeviceStatus/Index"}, ""
     if p.lower() == "/hp/device/devicestatus/index":
-        inner = ("<h2>Device Status</h2><div class=\"box\"><p><b>Ready</b></p>"
-                 "<p>Black Cartridge: 64%</p><p>Tray 1: Any size, Any type</p>"
-                 "<p>Tray 2: A4, Plain</p></div>")
-        return 200, {}, _hp_shell(ctx, inner)
+        return 200, HP_HDRS, _hp_shell(ctx, "DeviceStatusPage", webui.render("hp-ews", "status.html"))
     if p.lower() == "/hp/device/signin/index":
-        msg = "<div class=\"err\">The password you entered is not correct. Try again.</div>" if err else ""
-        inner = ("<h2>Sign In</h2><div class=\"box\"><form method=\"post\" action=\"/hp/device/SignIn/Index\">"
-                 "<label>Access code</label><select name=\"agentIdSelect\"><option value=\"hp_EmbeddedPin_v1\">"
-                 "Administrator</option><option value=\"hp_EmbeddedPin_v2\">Device User</option></select>"
-                 "<label>Username</label><input name=\"UserNameTextBox\" autocomplete=\"off\">"
-                 "<label>Password</label><input type=\"password\" name=\"PasswordTextBox\">"
-                 "<input type=\"hidden\" name=\"CSRFToken\" value=\"" + secrets.token_hex(16) + "\">"
-                 f"<br><input class=\"btn\" type=\"submit\" value=\"Sign In\" id=\"signInOk\">{msg}</form></div>")
-        return (401 if err else 200), {}, _hp_shell(ctx, inner)
-    return 404, {}, _hp_shell(ctx, "<h2>Page Not Found</h2><p>The requested page could not be found.</p>")
+        q = urllib.parse.parse_qs(req.query or "")
+        form = webui.render("hp-ews", "signin.html", csrf=secrets.token_hex(16),
+                            return_url=q.get("ReturnUrl", ["/hp/device/DeviceStatus/Index"])[0][:200],
+                            error_style="display:block" if err else "")
+        cookie = {"Set-Cookie": f"sessionId={secrets.token_hex(16)}; path=/; secure; HttpOnly"}
+        return 200, {**HP_HDRS, **cookie}, _hp_shell(ctx, "SignInPage", form, signin=True)
+    return 404, HP_HDRS, _hp_shell(ctx, "PageNotFound", webui.render("hp-ews", "notfound.html"))
 
 
-APC_CSS = ("<style>body{font-family:Verdana,Arial,sans-serif;font-size:12px;background:#fff;margin:0}"
-           "#top{background:#3c3c3c;color:#fff;padding:12px 18px;font-size:16px}"
-           "#box{margin:60px auto;width:360px;border:1px solid #999;padding:24px;background:#f7f7f7}"
-           "td{padding:6px}input[type=text],input[type=password]{width:180px}"
-           ".err{color:#c00;margin-top:10px}</style>")
+APC_HDRS = {"Cache-Control": "no-cache", "Pragma": "no-cache", "Expires": "0", "X-Frame-Options": "SAMEORIGIN",
+            "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}
 
 
 def site_apc_nmc(req, ctx, err):
@@ -149,52 +132,47 @@ def site_apc_nmc(req, ctx, err):
     if p == "/":
         return 303, {"Location": "/logon.htm"}, ""
     if p.lower() in ("/logon.htm", "/forms/login1"):
-        msg = "<div class=\"err\">Your login attempt has failed.</div>" if err else ""
-        body = ("<div id=\"top\">Schneider Electric &nbsp;|&nbsp; Network Management Card</div>"
-                f"<div id=\"box\"><b>{html.escape(ctx.fill['hostname'])}</b><br>{ctx.persona['title']}<br><br>"
-                "<form name=\"HashForm1\" method=\"post\" action=\"/Forms/login1\">"
-                "<table><tr><td>User Name</td><td><input type=\"text\" name=\"login_username\" size=\"20\" "
-                "maxlength=\"64\" autocomplete=\"off\"></td></tr>"
-                "<tr><td>Password</td><td><input type=\"password\" name=\"login_password\" size=\"20\" "
-                "maxlength=\"64\"></td></tr><tr><td>Language</td><td><select name=\"prefLanguage\">"
-                "<option value=\"00000000\">English</option></select></td></tr></table>"
-                "<input type=\"submit\" name=\"submit\" value=\"Log On\"></form>"
-                f"{msg}<p style=\"color:#666;margin-top:20px\">Network Management Card AOS v6.9.6</p></div>")
-        return (200 if req.method == "GET" else 403), {}, page("Log On", body, APC_CSS)
+        body = webui.render("apc-nmc", "logon.html", ups=ctx.persona["title"], hostname=ctx.fill["hostname"],
+                            error_style="display:block" if err else "")
+        return 200, APC_HDRS, body
     return 404, {}, page("Not Found", "<h1>Not Found</h1><p>The requested URL was not found.</p>")
 
 
-VC_CSS = ("<style>body{font-family:Metropolis,'Avenir Next','Helvetica Neue',Arial,sans-serif;margin:0;"
-          "background:#1b2a32;color:#fff}#login{width:380px;margin:120px auto;background:#fff;color:#333;"
-          "padding:36px;border-radius:3px}h1{font-weight:300;font-size:28px;margin:0 0 20px}"
-          "input{width:100%;padding:8px;margin:6px 0 14px;box-sizing:border-box;border:0;border-bottom:1px solid #999}"
-          "button{background:#0072a3;color:#fff;border:0;padding:10px 0;width:100%;font-size:14px}"
-          ".err{color:#c21d00;margin-bottom:12px}a{color:#49afd9}</style>")
+VC_VERSION, VC_BUILD = "8.0.3", "24022515"
 
 
-def _vc_login(ctx, err, action):
-    msg = ("<div class=\"err\">Invalid credentials</div>" if err else "")
-    body = ("<div id=\"login\"><h1>VMware<sup>&reg;</sup> vSphere</h1>" + msg +
-            f"<form method=\"post\" action=\"{action}\" autocomplete=\"off\">"
-            "<input id=\"username\" name=\"username\" placeholder=\"example@domain.local\">"
-            "<input id=\"password\" name=\"password\" type=\"password\">"
-            "<button id=\"submit\" type=\"submit\">LOGIN</button></form></div>")
-    return page("VMware vSphere", body, VC_CSS)
+def _vc_headers(extra=None):
+    """What envoy in front of vCenter adds: the upstream timing header is a tell scanners key on."""
+    return {"x-envoy-upstream-service-time": str(secrets.randbelow(9) + 2), "X-Frame-Options": "DENY",
+            "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block",
+            "Cache-Control": "no-cache, no-store, must-revalidate", **(extra or {})}
+
+
+def _vc_login(req, err):
+    tenant = (req.path.rstrip("/").split("/")[-1] or "vsphere.local")[:64]
+    action = req.path + ("?" + req.query if req.query else "")
+    body = webui.render("vcenter", "websso.html", action=action[:600], tenant=tenant,
+                        error="Invalid credentials" if err else "", error_style="display:block" if err else "")
+    jsid = secrets.token_hex(16).upper()
+    return (401 if err else 200), _vc_headers({
+        "Set-Cookie": f"JSESSIONID={jsid}; Path=/websso; Secure; HttpOnly",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+                                   "style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'",
+        "Pragma": "no-cache", "Expires": "0"}), body
 
 
 def site_vcenter(req, ctx, err):
     p = req.path.rstrip("/") or "/"
     lp = p.lower()
-    if lp == "/":
-        body = ("<div style=\"padding:60px\"><h1 style=\"font-weight:300\">Getting Started</h1>"
-                "<p><a href=\"/ui/\">LAUNCH VSPHERE CLIENT</a></p><p style=\"color:#aaa\">"
-                "Documentation &nbsp; VMware vSphere Documentation Center &nbsp; Functional APIs</p></div>")
-        return 200, {}, page(" ", body, VC_CSS)
+    if lp in ("/", "/index.html"):
+        return 200, _vc_headers(), webui.render("vcenter", "landing.html", version=VC_VERSION, build=VC_BUILD)
     if lp in ("/ui", "/vsphere-client"):
+        return 302, _vc_headers({"Location": "/ui/login"}), ""
+    if lp == "/ui/login":
         state = base64.urlsafe_b64encode(secrets.token_bytes(48)).decode().rstrip("=")
-        return 302, {"Location": f"/websso/SAML2/SSO/vsphere.local?SAMLRequest={state}"}, ""
+        return 302, _vc_headers({"Location": f"/websso/SAML2/SSO/vsphere.local?SAMLRequest={state}"}), ""
     if lp.startswith("/websso/saml2/sso"):
-        return (401 if err else 200), {}, _vc_login(ctx, err, req.path)
+        return _vc_login(req, err)
     if lp in ("/rest/com/vmware/cis/session", "/api/session"):
         return 401, {"Content-Type": "application/json"}, (
             '{"error_type":"UNAUTHENTICATED","messages":[{"args":[],"default_message":"Authentication required.",'
@@ -212,14 +190,14 @@ def site_vcenter_vami(req, ctx, err):
     lp = (req.path.rstrip("/") or "/").lower()
     if lp in ("/rest/com/vmware/cis/session", "/api/session"):
         return 401, {"Content-Type": "application/json"}, '{"error_type":"UNAUTHENTICATED"}'
+    if lp == "/" and req.method in ("GET", "HEAD"):
+        return 302, _vc_headers({"Location": "/ui/"}), ""
     if lp in ("/", "/login", "/ui", "/ui/login"):
-        msg = "<div class=\"err\">Invalid user name or password</div>" if err else ""
-        body = ("<div id=\"login\"><h1>VMware Appliance Management</h1>" + msg +
-                "<form method=\"post\" action=\"/login\"><input name=\"username\" placeholder=\"User name\">"
-                "<input name=\"password\" type=\"password\" placeholder=\"Password\">"
-                "<button type=\"submit\">LOG IN</button></form></div>")
-        return (401 if err else 200), {}, page("VMware Appliance Management", body, VC_CSS)
-    return 404, {}, ""
+        body = webui.render("vcenter-vami", "login.html", fqdn=ctx.fill.get("fqdn", ctx.fill["hostname"]),
+                            error="Unable to login. Invalid credentials." if err else "",
+                            error_style="display:block" if err else "")
+        return (401 if err else 200), _vc_headers(), body
+    return 404, _vc_headers(), ""
 
 
 def site_winrm(req, ctx, err):
@@ -228,27 +206,15 @@ def site_winrm(req, ctx, err):
     return 404, {}, page("Not Found", "<h2>Not Found</h2><hr><p>HTTP Error 404. The requested resource is not found.</p>")
 
 
-ZY_CSS = ("<style>body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#eef1f5;color:#333}"
-          "#top{background:#1d2a3a;color:#fff;padding:12px 24px;font-size:18px;letter-spacing:1px}"
-          "#box{width:360px;margin:90px auto;background:#fff;padding:30px 34px;box-shadow:0 2px 8px rgba(0,0,0,.15)}"
-          "h2{margin:0 0 18px;font-weight:normal;color:#1d2a3a}label{display:block;font-size:13px;margin:12px 0 4px}"
-          "input[type=text],input[type=password]{width:100%;padding:7px;box-sizing:border-box;border:1px solid #bbb}"
-          ".btn{margin-top:20px;width:100%;padding:9px;background:#0067b8;color:#fff;border:0;font-size:14px}"
-          ".err{color:#c00;font-size:13px;margin-top:12px}.ft{font-size:11px;color:#888;margin-top:22px}</style>")
-
-
 def site_zyxel_usg(req, ctx, err):
     lp = (req.path.rstrip("/") or "/").lower()
     if lp in ("/", "/weblogin.cgi", "/login", "/ext-js/index.html"):
-        msg = "<div class=\"err\">Incorrect username or password.</div>" if err else ""
-        body = (f"<div id=\"top\">ZYXEL &nbsp; {ctx.persona['title']}</div><div id=\"box\"><h2>Login</h2>"
-                "<form method=\"post\" action=\"/weblogin.cgi\" autocomplete=\"off\">"
-                "<label>User Name</label><input type=\"text\" name=\"username\" maxlength=\"31\">"
-                "<label>Password</label><input type=\"password\" name=\"pwd\" maxlength=\"63\">"
-                "<input type=\"hidden\" name=\"mp_idx\" value=\"0\">"
-                f"<input class=\"btn\" type=\"submit\" value=\"Login\">{msg}</form>"
-                f"<div class=\"ft\">{html.escape(ctx.fill['hostname'])}</div></div>")
-        return (401 if err else 200), {"Cache-Control": "no-store"}, page(ctx.persona["title"], body, ZY_CSS)
+        body = webui.render("zyxel-usg", "login.html", model=ctx.persona["title"],
+                            username=req.form().get("username", "")[:31] if err else "",
+                            error_style="display:block" if err else "")
+        return (401 if err else 200), {"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache",
+                                       "Expires": "0", "X-Frame-Options": "SAMEORIGIN",
+                                       "X-Content-Type-Options": "nosniff", "X-XSS-Protection": "1; mode=block"}, body
     if lp.startswith("/ztp/cgi-bin/handler"):
         return 500, {"Content-Type": "application/json"}, '{"result":"fail"}'
     return 404, {}, page("404 Not Found", "<h1>Not Found</h1><p>The requested URL was not found on this server.</p>")
@@ -287,10 +253,10 @@ def site_unifi(req, ctx, err):
             return 404, JSON, '{"meta":{"rc":"error","msg":"api.err.NotFound"},"data":[]}'
         return 400, JSON, '{"meta":{"rc":"error","msg":"api.err.Invalid"},"data":[]}'
     if lp.startswith("/manage"):
-        return 200, {}, login_page("UniFi Network", "UniFi Network", "Sign in with your UniFi account",
-                                   "/api/login", "username", "password", err,
-                                   "'Lato','Helvetica Neue',Arial,sans-serif", "#f6f6f6", "#006fff",
-                                   "Invalid username or password")
+        body = webui.render("unifi", "login.html", version="8.0.26", error_style="display:block" if err else "")
+        return 200, {"X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff",
+                     "Cache-Control": "no-cache, no-store, max-age=0, must-revalidate", "Pragma": "no-cache",
+                     "Expires": "0", "Content-Language": "en"}, body
     return 404, JSON, '{"meta":{"rc":"error","msg":"api.err.NotFound"},"data":[]}'
 
 
@@ -301,17 +267,27 @@ def site_unifi_inform(req, ctx, err):
     return 302, {"Location": f"https://{host}:8443/manage"}, ""
 
 
+IDRAC_HDRS = {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff",
+              "X-XSS-Protection": "1; mode=block", "Cache-Control": "no-store, no-cache, must-revalidate",
+              "Content-Security-Policy": "default-src 'self'; connect-src *; style-src 'self' 'unsafe-inline'; "
+                                         "script-src 'self' 'unsafe-inline' 'unsafe-eval'; img-src 'self' data:",
+              "Pragma": "no-cache"}
+
+
 def site_idrac(req, ctx, err):
     lp = (req.path.rstrip("/") or "/").lower()
     if lp == "/":
         return 302, {"Location": "/restgui/start.html"}, ""
     if lp in ("/restgui/start.html", "/login.html", "/restgui/index.html"):
-        return 200, {}, login_page("iDRAC9 - Login", "iDRAC9", f"{html.escape(ctx.fill['hostname'])} &nbsp; "
-                                   f"Service Tag: {ctx.fill['serial']}", "/sysmgmt/2015/bmc/session",
-                                   "user", "password", err, "'Open Sans',Arial,sans-serif", "#2c3e50", "#0076ce",
-                                   "Incorrect user name or password.")
+        body = webui.render("idrac", "start.html", hostname=ctx.fill["hostname"], serial=ctx.fill["serial"],
+                            model="PowerEdge R740", firmware="7.00.00.172",
+                            error="Incorrect user name or password." if err else "",
+                            error_style="display:block" if err else "")
+        return 200, IDRAC_HDRS, body
     if lp == "/sysmgmt/2015/bmc/session":
-        return 401, JSON, '{"authResult":1,"forwardUrl":"index.html","errorMsg":""}'
+        if req.method == "DELETE":
+            return 200, {**IDRAC_HDRS, **JSON}, '{"status":"OK"}'
+        return 401, {**IDRAC_HDRS, **JSON}, '{"authResult":1,"forwardUrl":"index.html","errorMsg":""}'
     if lp == "/redfish/v1":
         return 200, JSON, ('{"@odata.id":"/redfish/v1","@odata.type":"#ServiceRoot.v1_14_0.ServiceRoot",'
                            '"Id":"RootService","Name":"Root Service","RedfishVersion":"1.17.0","Vendor":"Dell",'
@@ -323,15 +299,36 @@ def site_idrac(req, ctx, err):
     return 404, {}, page("404 Not Found", "<h1>Not Found</h1>")
 
 
+ILO_PRODUCT, ILO_FW = "ProLiant DL360 Gen10", "2.81"
+ILO_HDRS = {"X-Frame-Options": "sameorigin", "X-Content-Type-Options": "nosniff",
+            "X-XSS-Protection": "1; mode=block", "Cache-Control": "no-cache", "Pragma": "no-cache",
+            "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
+                                       "style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'"}
+
+
 def site_ilo(req, ctx, err):
     lp = (req.path.rstrip("/") or "/").lower()
     if lp in ("/", "/index.html", "/html/login.html"):
-        return 200, {}, login_page("iLO 5", "iLO 5", f"{html.escape(ctx.fill['hostname'])} &nbsp; "
-                                   f"Serial: {ctx.fill['serial']} &nbsp; iLO 5 2.81", "/json/login_session",
-                                   "user_login", "password", err, "Arial,Helvetica,sans-serif", "#425563",
-                                   "#01a982", "Login failed.")
+        body = webui.render("ilo", "login.html", product=ILO_PRODUCT, serial=ctx.fill["serial"], firmware=ILO_FW,
+                            fqdn=ctx.fill.get("fqdn", ctx.fill["hostname"]),
+                            error="Login failed." if err else "", error_style="display:block" if err else "")
+        return 200, ILO_HDRS, body
     if lp == "/json/login_session":
-        return 403, JSON, '{"message":"JS_ERR_LOST_SESSION","details":null}'
+        if req.method == "GET":       # the real UI reads this before login: product strings and login banner
+            return 200, {**ILO_HDRS, **JSON}, (
+                '{"secjmp":true,"login_message_enabled":false,"login_message":"","sso_url":"",'
+                f'"ilo_name":"iLO 5","fw_version":"{ILO_FW}","hostname":"{html.escape(ctx.fill["hostname"])}",'
+                f'"product_name":"{ILO_PRODUCT}","server_name":"","serial_number":"{ctx.fill["serial"]}",'
+                '"features":{"remote_console":true,"virtual_media":true}}')
+        return 403, {**ILO_HDRS, **JSON}, '{"message":"JS_ERR_LOST_SESSION","details":null}'
+    if lp == "/xmldata":              # unauthenticated RIMP summary: the classic iLO fingerprint
+        return 200, {**ILO_HDRS, "Content-Type": "text/xml"}, (
+            f"<?xml version=\"1.0\"?><RIMP><HSI><SBSN>{ctx.fill['serial']}</SBSN><SPN>{ILO_PRODUCT}</SPN>"
+            "<SP>1</SP><VIRTUAL><STATE>Inactive</STATE><VID><BSN></BSN><cUUID></cUUID></VID></VIRTUAL>"
+            "</HSI><MP><ST>1</ST><PN>Integrated Lights-Out 5 (iLO 5)</PN>"
+            f"<FWRI>{ILO_FW}</FWRI><BBLK></BBLK><HWRI>ASIC: 33</HWRI><SN>ILO{ctx.fill['serial']}</SN>"
+            "<IPM>1</IPM><SSO>0</SSO><PWRM>1.0.9</PWRM><ERS>0</ERS><EALERT>1</EALERT></MP>"
+            "<HEALTH><STATUS>OK</STATUS></HEALTH></RIMP>")
     if lp == "/redfish/v1":
         return 200, JSON, ('{"@odata.id":"/redfish/v1/","@odata.type":"#ServiceRoot.v1_10_0.ServiceRoot",'
                            '"Id":"RootService","Name":"HPE RESTful Root Service","RedfishVersion":"1.6.0",'
@@ -343,18 +340,23 @@ def site_ilo(req, ctx, err):
 
 
 def site_cisco_ios(req, ctx, err):
-    # IOS HTTP server: everything sits behind Basic auth (captured by _extract_creds)
-    return 401, {"WWW-Authenticate": 'Basic realm="level_15_access"'}, \
-        page("401 Unauthorized", "<h1>Unauthorized</h1><p>Authorization required.</p>")
+    # IOS HTTP server: everything sits behind Basic auth (captured by _extract_creds). A failed login is
+    # simply another 401, so the browser asks again; the body is what shows if the user cancels.
+    return 401, {"WWW-Authenticate": 'Basic realm="level_15 access"', "Accept-Ranges": "none",
+                 "Content-Type": "text/html"}, webui.render("cisco-ios", "401.html")
 
 
 def site_jweb(req, ctx, err):
     lp = (req.path.rstrip("/") or "/").lower()
     if lp in ("/", "/index.php", "/login.php"):
-        return 200, {}, login_page("Log In - Juniper Web Device Manager", "J-Web",
-                                   f"{html.escape(ctx.fill['hostname'])} &nbsp; {ctx.persona['title']}",
-                                   "/index.php", "username", "password", err, "Arial,Helvetica,sans-serif",
-                                   "#e6e6e6", "#5a6670", "Authentication failed")
+        user = req.form().get("username", "")[:64] if err and req.method == "POST" else ""
+        body = webui.render("jweb", "login.html", model=ctx.persona["title"].lower(), hostname=ctx.fill["hostname"],
+                            username=user, error_style="display:block" if err else "")
+        # J-Web is PHP behind Embedthis Appweb: PHP's session cookie and its no-cache defaults
+        return 200, {"Set-Cookie": f"PHPSESSID={secrets.token_hex(16)}; path=/; secure; HttpOnly",
+                     "Expires": "Thu, 19 Nov 1981 08:52:00 GMT", "Pragma": "no-cache",
+                     "Cache-Control": "no-store, no-cache, must-revalidate", "X-Frame-Options": "SAMEORIGIN",
+                     "X-XSS-Protection": "1; mode=block", "X-Content-Type-Options": "nosniff"}, body
     if lp.startswith("/webauth_operation.php") or lp.startswith("/about.php"):
         return 200, {}, ""
     return 404, {}, page("404 Not Found", "<h1>Not Found</h1>")
@@ -365,19 +367,18 @@ SYNO_FAIL = '{"error":{"code":400},"success":false}'     # "No such account or i
 
 def site_synology_dsm(req, ctx, err):
     lp = (req.path.rstrip("/") or "/").lower()
-    host = html.escape(ctx.fill["hostname"])
     if lp in ("/", "/index.cgi", "/webman/index.cgi", "/signin"):
         # the login page carries the SYNO.* script names that scanners and Shodan key on
-        head = ("<script>window.SYNO=window.SYNO||{};SYNO.SDS=SYNO.SDS||{};"
-                f"SYNO.SDS.Session={{hostname:\"{host}\",version:\"72806\",fullversion:\"72806\","
-                "isSecureCookie:false};</script>"
-                "<script src=\"/webman/sds.js?v=1725526909\"></script>"
-                "<!-- SYNO.Core.Desktop.SessionData -->")
-        body = login_page(f"{host} - Synology NAS", host, "Synology DiskStation &nbsp; DSM 7.2",
-                          "/webapi/entry.cgi", "account", "passwd", err,
-                          "'Fira Sans','Helvetica Neue',Arial,sans-serif", "#eef3f6", "#1d6fd3",
-                          "The account or password is invalid. Please try again.")
-        return 200, {"X-Frame-Options": "SAMEORIGIN"}, body.replace("</head>", head + "</head>", 1)
+        acct = req.form().get("account", "") if err and req.method == "POST" else ""
+        body = webui.render("synology-dsm", "login.html", hostname=ctx.fill["hostname"], account=acct[:64],
+                            secure_html="true" if getattr(ctx, "svc", {}).get("type") == "https" else "false",
+                            password_style="display:block" if err else "",
+                            error="The account or password is invalid. Please try again." if err else "",
+                            error_style="display:block" if err else "")
+        return 200, {"X-Frame-Options": "SAMEORIGIN", "X-Content-Type-Options": "nosniff",
+                     "X-XSS-Protection": "1; mode=block", "Cache-Control": "no-cache, no-store, must-revalidate",
+                     "Pragma": "no-cache", "Expires": "0", "P3P": 'CP="IDC DSP COR ADM DEVi TAIi PSA PSD IVAi '
+                     'IVDi CONi HIS OUR IND CNT"'}, body
     if lp == "/webapi/query.cgi":   # SYNO.API.Info: what tools call first to discover the API
         return 200, JSON, ('{"data":{"SYNO.API.Auth":{"maxVersion":7,"minVersion":1,"path":"entry.cgi"},'
                            '"SYNO.API.Info":{"maxVersion":1,"minVersion":1,"path":"query.cgi"}},"success":true}')
@@ -563,7 +564,9 @@ def _extract_creds(req: Request):
         q = {k: v[0] for k, v in urllib.parse.parse_qs(req.query, keep_blank_values=True).items()}
         if any(x in k.lower() for k in q for x in PASS_KEYS):
             form, how = q, "URL query"
-    user = next((v for k, v in form.items() if any(x in k.lower() for x in USER_KEYS)), None)
+    # USER_KEYS is in priority order: a real user name field beats a selector such as HP's agentIdSelect
+    user = next((v for x in USER_KEYS for k, v in form.items() if x in k.lower() and str(v).strip()),
+                next((v for k, v in form.items() if any(x in k.lower() for x in USER_KEYS)), None))
     pw = next((v for k, v in form.items() if any(x in k.lower() for x in PASS_KEYS)), None)
     if user is not None or pw is not None:
         found.append((str(user or ""), str(pw or ""), f"{how} {req.path[:60]}"))
@@ -606,7 +609,12 @@ async def http(conn: Conn):
         creds = _extract_creds(req)
         for u, p, how in creds:
             conn.emit("login", username=u, password=p, extra=how)
-        status, headers, body = site(req, ctx, bool(creds))
+        asset = webui.serve(ctx.svc["site"], req.path) if req.method in ("GET", "HEAD") else None
+        if asset:
+            status, (headers, body) = 200, asset
+            headers = {**headers, "Cache-Control": "max-age=86400"}
+        else:
+            status, headers, body = site(req, ctx, bool(creds))
         body_b = body.encode("utf-8") if isinstance(body, str) else body
         hdrs = {"Date": formatdate(time.time(), usegmt=True)}
         if server_hdr:
@@ -616,8 +624,8 @@ async def http(conn: Conn):
         hdrs["Content-Length"] = str(len(body_b))
         keep = req.headers.get("connection", "").lower() != "close" and req.version == "HTTP/1.1"
         hdrs["Connection"] = "keep-alive" if keep else "close"
-        if ctx.svc["type"] == "https":
-            hdrs.setdefault("Strict-Transport-Security", "max-age=31536000")
+        if ctx.svc["type"] == "https" and ctx.persona.get("hsts"):   # only where the real product sends it
+            hdrs.setdefault("Strict-Transport-Security", ctx.persona["hsts"])
         head = f"HTTP/1.1 {status} {REASON.get(status, 'OK')}\r\n" + "".join(f"{k}: {v}\r\n" for k, v in hdrs.items())
         await conn.write(head.encode("latin-1", "replace") + b"\r\n" + (b"" if req.method == "HEAD" else body_b))
         if not keep:

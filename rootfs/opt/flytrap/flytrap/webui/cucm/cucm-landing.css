@@ -1,0 +1,17 @@
+html,body{margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#333;background:#fff}
+a{color:#0063a8;text-decoration:none}
+a:hover{text-decoration:underline}
+.cuc-header{height:56px;background:#fff;border-bottom:4px solid #049fd9;display:flex;align-items:center;padding:0 18px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.cuc-logo{margin-right:18px;display:flex}
+.cuc-title{font-size:18px;color:#39434d}
+.cuc-content{max-width:860px;padding:26px 40px 70px}
+.cuc-content h1{font-size:26px;font-weight:300;color:#39434d;margin:0 0 4px}
+.cuc-version{color:#6f7d88;margin-bottom:22px}
+.cuc-section{margin-bottom:24px}
+.cuc-section h2{font-size:15px;color:#39434d;font-weight:bold;margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid #dfe3e6}
+.cuc-apps{list-style:none;margin:0;padding:0}
+.cuc-apps li{padding:5px 0 5px 16px;position:relative}
+.cuc-apps li:before{content:"";position:absolute;left:2px;top:10px;width:5px;height:5px;background:#049fd9;border-radius:50%}
+.cuc-note{color:#555;line-height:1.5;margin:0}
+.cuc-footer{position:fixed;bottom:0;left:0;right:0;padding:8px 18px;background:#f2f4f5;border-top:1px solid #dfe3e6;color:#6f7d88;font-size:11px}

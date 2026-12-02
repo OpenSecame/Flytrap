@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual Office</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="stylesheet" type="text/css" href="/swl_vo.css">
+</head>
+<body onload="document.Login.username.focus()">
+<div id="voHeader"><img src="/sonicui/7/login/assets/images/sonicwall-logo.svg" alt="SonicWall" height="30"><span>Virtual Office</span></div>
+<div id="voBox">
+  <form name="Login" id="Login" method="post" action="/cgi-bin/userLogin" autocomplete="off">
+    <div class="voTitle">SSL VPN</div>
+    <table>
+      <tr><td class="lbl">Username:</td><td><input type="text" name="username" size="24" maxlength="64"></td></tr>
+      <tr><td class="lbl">Password:</td><td><input type="password" name="password" size="24" maxlength="128"></td></tr>
+      <tr><td class="lbl">Domain:</td><td><select name="domain"><option value="LocalDomain" selected>LocalDomain</option></select></td></tr>
+    </table>
+    <input type="hidden" name="login" value="true">
+    <input type="hidden" name="verifyCert" value="0">
+    <input type="hidden" name="portalname" value="VirtualOffice">
+    <div class="voErr" style="{{error_style}}">Incorrect name/password.</div>
+    <div class="voBtn"><input type="submit" name="Submit" value="Login"></div>
+  </form>
+</div>
+<div id="voFooter">&copy; 2024 SonicWall. All Rights Reserved.</div>
+</body>
+</html>

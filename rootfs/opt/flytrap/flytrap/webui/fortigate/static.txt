@@ -1,0 +1,7 @@
+# url path                                              file
+/favicon.ico                                            @favicon:grid:ffffff:da291c
+/a7c3d0f1e2b94b6a8d5c1f0e9b2a6d47/images/favicon.ico            @favicon:grid:ffffff:da291c
+/a7c3d0f1e2b94b6a8d5c1f0e9b2a6d47/css/legacy_theme_setup.css    legacy_theme_setup.css
+/a7c3d0f1e2b94b6a8d5c1f0e9b2a6d47/js/login.js                   login.js
+/sslvpn/css/login.css                                   sslvpn_login.css
+/sslvpn/js/login.js                                     sslvpn_login.js

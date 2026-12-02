@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GlobalProtect Portal</title>
+<link rel="shortcut icon" href="/global-protect/portal/images/favicon.ico" type="image/x-icon">
+<link rel="stylesheet" type="text/css" href="/global-protect/portal/css/login.css">
+<script type="text/javascript" src="/global-protect/portal/js/login.js"></script>
+</head>
+<body class="login" onload="setFocus()">
+<div id="content">
+  <div class="login-box">
+    <div class="logo-row"><img class="logo" src="/global-protect/portal/images/logo-pan-48525a.svg" alt="GlobalProtect"></div>
+    <h1 class="portal-title">GlobalProtect Portal</h1>
+    <form name="login" id="loginForm" method="POST" action="/global-protect/login.esp" autocomplete="off" onsubmit="return doSubmit()">
+      <input type="hidden" name="prot" value="https:">
+      <input type="hidden" name="server" value="{{server}}">
+      <input type="hidden" name="inputStr" value="">
+      <input type="hidden" name="action" value="getsoftware">
+      <div id="errorRow" class="msg-error" role="alert" style="{{error_style}}">Authentication failed: Invalid username or password</div>
+      <div class="form-row">
+        <label for="user">Username</label>
+        <input type="text" class="input-text" id="user" name="user" value="{{user}}" maxlength="255">
+      </div>
+      <div class="form-row">
+        <label for="passwd">Password</label>
+        <input type="password" class="input-text" id="passwd" name="passwd" maxlength="255">
+      </div>
+      <div class="form-row buttons">
+        <input type="submit" class="button-login" id="ok" name="ok" value="LOG IN">
+      </div>
+    </form>
+  </div>
+</div>
+</body>
+</html>

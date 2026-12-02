@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VMware vSphere</title>
+<link rel="icon" type="image/x-icon" href="/websso/favicon.ico">
+<link rel="stylesheet" type="text/css" href="/websso/resources/css/login.css">
+<script type="text/javascript" src="/websso/resources/js/websso.js"></script>
+</head>
+<body onload="onLoad()">
+<div class="login-wrapper">
+  <form id="loginForm" class="login" method="post" action="{{action}}" autocomplete="off" onsubmit="return submitentry()">
+    <section class="title">
+      <img class="vmw-logo" src="/websso/resources/img/vmw-logo.svg" alt="VMware">
+      <h3 class="welcome">VMware<sup>&reg;</sup> vSphere</h3>
+    </section>
+    <div class="login-group">
+      <input id="username" class="username" name="username" type="text" placeholder="example@domain.local" value="" spellcheck="false" autocapitalize="off">
+      <input id="password" class="password" name="password" type="password" placeholder="Password" value="">
+      <div class="checkbox">
+        <input id="sspiCheckbox" type="checkbox" name="sspi" disabled>
+        <label for="sspiCheckbox" id="sspiLabel">Use Windows session authentication</label>
+      </div>
+      <div id="response" class="error active" role="alert" style="{{error_style}}">{{error}}</div>
+      <button id="submit" class="btn btn-primary" type="submit">LOGIN</button>
+      <div id="progressBar" class="progress" style="display:none"><div class="bar"></div></div>
+    </div>
+    <div class="plugin">
+      <a id="pluginDownloadLink" href="/websso/resources/plugin/VMware-EnhancedAuthenticationPlugin.msi">Download Enhanced Authentication Plugin</a>
+    </div>
+    <input type="hidden" id="tenant" name="tenant" value="{{tenant}}">
+  </form>
+  <div class="footer">Copyright &copy; 1998-2024 VMware, Inc. All rights reserved.</div>
+</div>
+</body>
+</html>

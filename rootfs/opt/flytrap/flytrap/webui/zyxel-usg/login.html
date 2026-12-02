@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{model}}</title>
+<link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+<link rel="stylesheet" type="text/css" href="/ext-js/web-pages/login/css/login.css">
+<script type="text/javascript" src="/ext-js/app/common/zld_product_spec.js"></script>
+<script type="text/javascript" src="/ext-js/web-pages/login/js/login.js"></script>
+</head>
+<body onload="init()">
+<div id="login_bg">
+  <div id="login_panel">
+    <div class="login_logo"><img src="/ext-js/web-pages/login/images/zyxel-logo.svg" alt="ZYXEL"></div>
+    <div class="login_model" id="product_name">{{model}}</div>
+    <form name="weblogin" id="weblogin" method="post" action="/weblogin.cgi" autocomplete="off" onsubmit="return doLogin()">
+      <div class="login_field"><input type="text" id="username" name="username" maxlength="31" placeholder="User Name" value="{{username}}"></div>
+      <div class="login_field"><input type="password" id="pwd" name="pwd" maxlength="63" placeholder="Password"></div>
+      <input type="hidden" name="pwd_r" value="">
+      <input type="hidden" name="mp_idx" value="0">
+      <div id="login_err" class="login_err" style="{{error_style}}">Incorrect username or password.</div>
+      <div class="login_btns">
+        <input type="submit" id="loginBtn" class="btn btn_login" value="Login">
+        <input type="button" id="sslvpnBtn" class="btn btn_vpn" value="SSL VPN" onclick="goSslVpn()">
+      </div>
+    </form>
+    <div class="login_note">
+      <div>Note:</div>
+      <ol>
+        <li>Turn on Javascript and Cookie setting in your web browser.</li>
+        <li>Turn off Popup Window Blocking in your web browser.</li>
+      </ol>
+    </div>
+  </div>
+  <div id="login_footer">Copyright &copy; 2024 Zyxel and/or its affiliates. All Rights Reserved.</div>
+</div>
+</body>
+</html>

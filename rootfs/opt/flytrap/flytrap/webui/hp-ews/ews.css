@@ -1,0 +1,51 @@
+html, body { margin: 0; padding: 0; }
+body.ews { font-family: "Segoe UI", Tahoma, Arial, Helvetica, sans-serif; font-size: 13px; color: #333; background: #fff; min-width: 960px; }
+a { color: #0073b7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+#masthead { height: 72px; background: #fff; border-bottom: 1px solid #d7d7d7; position: relative; }
+#mastheadLogo { position: absolute; left: 18px; top: 14px; }
+#mastheadTitle { position: absolute; left: 78px; top: 12px; }
+#productName { margin: 0; font-size: 20px; font-weight: normal; color: #333; }
+#deviceInfo { margin-top: 4px; font-size: 12px; color: #666; }
+#deviceInfo span { margin-right: 18px; }
+#mastheadTools { position: absolute; right: 20px; top: 26px; font-size: 13px; }
+#mastheadTools .sep { color: #bbb; margin: 0 8px; }
+#HelpLink { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background: #0096d6; color: #fff; font-weight: bold; }
+#HelpLink:hover { text-decoration: none; }
+#tabBar { background: #ebebeb; border-bottom: 3px solid #0096d6; }
+#TabMenu { list-style: none; margin: 0; padding: 0 0 0 12px; overflow: hidden; }
+#TabMenu li { float: left; }
+#TabMenu li a { display: block; padding: 9px 14px; color: #333; font-size: 13px; }
+#TabMenu li a:hover { background: #dcdcdc; text-decoration: none; }
+#TabMenu li.selected a { background: #0096d6; color: #fff; }
+#pageBody { overflow: hidden; }
+#leftNav { float: left; width: 210px; min-height: 520px; background: #f7f7f7; border-right: 1px solid #d7d7d7; padding-top: 8px; }
+.navList { list-style: none; margin: 0; padding: 0; }
+.navList li a { display: block; padding: 7px 16px; color: #333; }
+.navList li a:hover { background: #e6f4fb; text-decoration: none; }
+.navList li.selected a { background: #fff; border-left: 4px solid #0096d6; padding-left: 12px; font-weight: bold; color: #0073b7; }
+#contentPane { margin-left: 211px; padding: 16px 28px 30px; }
+.pageTitle { font-size: 20px; font-weight: normal; margin: 0 0 16px; color: #333; }
+.sectionHeading { font-size: 14px; margin: 22px 0 8px; color: #333; border-bottom: 1px solid #d7d7d7; padding-bottom: 4px; max-width: 760px; }
+.statusPanel { border: 1px solid #d7d7d7; background: #f9f9f9; padding: 12px 16px; max-width: 728px; overflow: hidden; }
+.statusIcon { float: left; width: 18px; height: 18px; border-radius: 50%; margin-right: 10px; }
+.statusIcon.ready { background: #3c9a2e; }
+.statusText { font-size: 15px; font-weight: bold; line-height: 18px; }
+.dataTable { border-collapse: collapse; width: 760px; }
+.dataTable th { text-align: left; background: #f0f0f0; border-bottom: 1px solid #ccc; padding: 6px 8px; font-weight: 600; }
+.dataTable td { padding: 6px 8px; border-bottom: 1px solid #e5e5e5; }
+.gauge { display: inline-block; vertical-align: middle; width: 140px; height: 12px; border: 1px solid #999; background: #fff; margin-right: 8px; }
+.gaugeFill { height: 100%; background: #333; }
+.pct { vertical-align: middle; }
+.note { font-size: 11px; color: #666; }
+.intro { margin: 0 0 14px; }
+.formTable td { padding: 5px 6px 5px 0; }
+.formTable td.lbl { width: 130px; text-align: right; padding-right: 10px; }
+.formTable input[type=text], .formTable input[type=password], .formTable select { width: 240px; padding: 4px; border: 1px solid #a6a6a6; font: inherit; box-sizing: border-box; }
+.buttonRow { margin: 18px 0 0 140px; }
+.hpButton { min-width: 88px; padding: 6px 16px; margin-right: 8px; border: 1px solid #a6a6a6; background: #f3f3f3; color: #333; font: inherit; cursor: pointer; }
+.hpButton.primary { background: #0096d6; border-color: #0083bb; color: #fff; }
+.errorBox { display: none; max-width: 560px; border: 1px solid #d0021b; background: #fdecea; color: #a00; padding: 8px 12px; margin-bottom: 14px; }
+.errorIcon { display: inline-block; width: 16px; height: 16px; line-height: 16px; text-align: center; border-radius: 50%; background: #d0021b; color: #fff; font-weight: bold; margin-right: 8px; font-size: 11px; }
+#footer { clear: both; border-top: 1px solid #d7d7d7; padding: 10px 20px; font-size: 12px; background: #f7f7f7; }
+#footer .sep { color: #bbb; margin: 0 8px; }

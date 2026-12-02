@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>NetScaler Gateway</title>
+<link rel="icon" type="image/x-icon" href="/vpn/images/AccessGateway.ico">
+<link rel="stylesheet" type="text/css" href="/logon/themes/Default/css/base.css?v=8c5b1d9e2f7a43b6">
+<link rel="stylesheet" type="text/css" href="/logon/themes/Default/css/theme.css?v=8c5b1d9e2f7a43b6">
+<script type="text/javascript" src="/vpn/js/gateway_login_view.js?v=8c5b1d9e2f7a43b6"></script>
+<script type="text/javascript" src="/logon/LogonPoint/init.js?v=8c5b1d9e2f7a43b6"></script>
+</head>
+<body class="largeTiles" onload="ctxsInit()">
+<div id="loading" class="loading" style="display:none"></div>
+<div id="logonbelt-topshadow"></div>
+<div id="logonbox-container">
+  <div id="logonbelt">
+    <div id="logonbox-logoarea">
+      <div class="logonbox-logoimage" role="img" aria-label="NetScaler Gateway">
+        <svg width="230" height="34" viewBox="0 0 230 34" aria-hidden="true"><circle cx="15" cy="17" r="13" fill="none" stroke="#ffffff" stroke-width="2.4"/><path d="M9 17h12M15 11v12" stroke="#ffffff" stroke-width="2.4"/><text x="36" y="24" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="20" fill="#ffffff"><tspan font-weight="600">NetScaler</tspan> Gateway</text></svg>
+      </div>
+    </div>
+    <div id="logonbox-innerbox">
+      <form method="post" action="/cgi/login" name="vpnForm" id="vpnForm" autocomplete="off" spellcheck="false">
+        <div class="logonbox-title" id="logonTitle">Please log on</div>
+        <div id="explicit-auth-screen">
+          <div class="credentialform">
+            <div class="field">
+              <div class="left"><label for="login" class="plain input_labels form_text">User name</label></div>
+              <div class="right"><input type="text" id="login" name="login" class="prompt_input" size="30" maxlength="127" autocomplete="off" aria-required="true"></div>
+            </div>
+            <div class="field">
+              <div class="left"><label for="passwd" class="plain input_labels form_text">Password</label></div>
+              <div class="right"><input type="password" id="passwd" name="passwd" class="prompt_input" size="30" maxlength="127" autocomplete="off" aria-required="true"></div>
+            </div>
+            <div class="field buttonsLine">
+              <div class="left"></div>
+              <div class="right"><input type="submit" id="Log_On" class="custombutton login_page" value="Log On"></div>
+            </div>
+          </div>
+          <div id="feedbackArea" class="feedbackStyleError" role="alert" style="{{error_style}}">
+            <span class="feedback-icon">!</span><span id="feedbackMessage">Incorrect credentials. Try again.</span>
+          </div>
+        </div>
+        <input type="hidden" name="StateContext" value="">
+      </form>
+    </div>
+  </div>
+</div>
+<div id="authentication" style="display:none"></div>
+<div id="footer" class="footer"><span id="footer-text"></span></div>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# url path                    file
+/favicon.ico                  @favicon:bar:01a982:263040
+/css/login.css                login.css
+/js/login.js                  login.js
+/images/hpe-logo.svg          hpe-logo.svg

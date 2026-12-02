@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log In - Juniper Web Device Manager</title>
+<link rel="shortcut icon" href="/images/favicon.ico" type="image/x-icon">
+<link rel="stylesheet" type="text/css" href="/stylesheet/login.css">
+<script type="text/javascript" src="/javascript/login.js"></script>
+</head>
+<body class="login-page" onload="jweb_login_init();">
+<div id="login-wrapper">
+  <div id="login-panel">
+    <div class="login-logo"><img src="/images/juniper_logo.svg" alt="Juniper Networks" width="210" height="44"></div>
+    <div class="login-app">J-Web</div>
+    <div class="login-device"><span id="device-model">{{model}}</span><span class="dot">&middot;</span><span id="device-hostname">{{hostname}}</span></div>
+    <div id="login-error" class="login-error" style="{{error_style}}" role="alert">Invalid username or password. Please try again.</div>
+    <form id="loginForm" name="loginForm" method="post" action="/index.php" autocomplete="off">
+      <input type="hidden" name="jweb_login" value="1">
+      <label for="username" class="login-label">Username</label>
+      <input type="text" id="username" name="username" class="login-input" maxlength="64" value="{{username}}">
+      <label for="password" class="login-label">Password</label>
+      <input type="password" id="password" name="password" class="login-input" maxlength="128">
+      <button type="submit" id="login-submit" name="loginBtn" value="Log In" class="login-button">Log In</button>
+    </form>
+  </div>
+  <div id="login-footer">Copyright &copy; 1986-2023, Juniper Networks, Inc. All rights reserved.</div>
+</div>
+</body>
+</html>

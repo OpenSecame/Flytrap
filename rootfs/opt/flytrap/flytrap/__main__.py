@@ -7,11 +7,10 @@ import logging
 import os
 import signal
 import ssl
-import subprocess
 import sys
 import time
 
-from . import __version__, config
+from . import __version__, certs, config
 from .alerting import Aggregator
 from .mailers import Mailer
 from .events import Event, Hub
@@ -44,12 +43,10 @@ def tls_context(cfg, iface, persona, fill) -> ssl.SSLContext | None:
         subject = persona.get("tls_subject", "/CN={fqdn}")
         for k, v in fill.items():
             subject = subject.replace("{" + k + "}", v)
-        days = "3650" if persona is not PERSONAS.get("vcenter") else "730"
+        # vCenter's machine cert is two-year; the rest are long-lived factory/first-boot certs
+        days = 3650 if persona is not PERSONAS.get("vcenter") else 1095
         try:
-            subprocess.run(["/usr/bin/openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-sha256",
-                            "-days", days, "-subj", subject, "-keyout", key, "-out", crt],
-                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            os.chmod(key, 0o600)
+            certs.make_self_signed(subject, key, crt, days, seed=f"{fill.get('fqdn', '')}/{iface.name}")
         except Exception as exc:
             log.error("cannot create TLS cert for %s: %s", iface.name, exc)
             return None

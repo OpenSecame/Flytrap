@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2011 Microsoft Corporation.  All rights reserved. -->
+<!-- OwaPage = ASP.auth_logon_aspx -->
+
+<!-- {57A118C6-2DA9-419d-BE9A-F92B0F9A418B} -->
+<html dir="ltr" class="mouse">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=10" />
+<link rel="shortcut icon" href="/owa/auth/{{build}}/themes/resources/favicon.ico" type="image/x-icon" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes" />
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="Robots" content="NOINDEX, NOFOLLOW">
+<title>Outlook</title>
+<link rel="stylesheet" href="/owa/auth/{{build}}/themes/resources/logon.css" />
+<link rel="stylesheet" href="/owa/auth/{{build}}/themes/resources/owafont_layouts.css" />
+<script type="text/javascript" src="/owa/auth/{{build}}/scripts/premium/flogon.js"></script>
+</head>
+<body class="signInBg" style="background: #FFFFFF" onload="setFocus();">
+<noscript>
+<div id="dvErr">
+<table cellpadding="0" cellspacing="0">
+<tr><td><img src="/owa/auth/{{build}}/themes/resources/warn.png" alt="" /></td>
+<td style="width:100%">To use Outlook, browser settings must allow scripts to run. For information about how to allow scripts, consult the Help for your browser. If your browser doesn't support scripts, you can download <a href="http://www.microsoft.com/windows/ie/downloads/default.mspx">Windows Internet Explorer</a> for access to Outlook.</td></tr>
+</table>
+</div>
+</noscript>
+<form action="/owa/auth.owa" method="POST" name="logonForm" id="logonForm" ENCTYPE="application/x-www-form-urlencoded" autocomplete="off">
+<input type="hidden" name="destination" value="{{destination}}">
+<input type="hidden" name="flags" value="4">
+<input type="hidden" name="forcedownlevel" value="0">
+<div id="mainLogonDiv" class="mouse">
+  <div class="sidebar">
+    <div class="owaLogoContainer">
+      <svg class="owaLogo" viewBox="0 0 120 120" aria-hidden="true">
+        <rect x="44" y="26" width="70" height="68" rx="3" fill="#ffffff" fill-opacity=".35"/>
+        <path d="M44 34 L79 62 L114 34" fill="none" stroke="#ffffff" stroke-width="5"/>
+        <rect x="6" y="18" width="64" height="84" rx="4" fill="#ffffff"/>
+        <ellipse cx="38" cy="60" rx="17" ry="22" fill="none" stroke="#0072c6" stroke-width="9"/>
+      </svg>
+    </div>
+  </div>
+  <div class="logonContainer">
+    <div id="lgnDiv" class="logonDiv" onKeyPress="return checkSubmit(event)">
+      <div class="signInImageHeader" role="heading" aria-label="Outlook">Outlook</div>
+      <div class="signInInputLabel" id="userNameLabel" aria-hidden="true">Domain\user name:</div>
+      <div><input id="username" name="username" class="signInInputText" role="textbox" aria-labelledby="userNameLabel" type="text" value="{{username}}"></div>
+      <div class="signInInputLabel" id="passwordLabel" aria-hidden="true">Password:</div>
+      <div><input id="password" onfocus="g_fFcs=0" name="password" class="signInInputText" role="textbox" aria-labelledby="passwordLabel" type="password"></div>
+      <div id="expltxt" class="wrng"></div>
+      <div id="signInErrorDiv" class="signInError" role="alert" tabIndex="0" style="{{error_style}}">The user name or password you entered isn't correct. Try entering it again.</div>
+      <div class="signInEnter">
+        <div onclick="clkLgn()" class="signinbutton" role="button" tabIndex="0">
+          <svg class="imgLnk" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="#333" stroke-width="2"/><path d="M9 16h13M17 10l6 6-6 6" fill="none" stroke="#333" stroke-width="2.2"/></svg><span class="signinTxt">sign in</span>
+        </div>
+      </div>
+      <div class="hidden-submit"><input type="submit" tabindex="-1"/></div>
+    </div>
+  </div>
+</div>
+<input name="passwordText" type="hidden" value="">
+<input name="isUtf8" type="hidden" value="1">
+</form>
+</body>
+</html>

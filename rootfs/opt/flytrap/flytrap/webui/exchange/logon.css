@@ -1,0 +1,27 @@
+/* sign-in page */
+html, body { margin: 0; padding: 0; height: 100%; }
+body.signInBg { font-family: "Segoe UI Light", "Segoe UI WPC Light", "Segoe UI", "Segoe WP Light", Tahoma, Arial, sans-serif; color: #333333; overflow: auto; }
+#mainLogonDiv { position: absolute; top: 0; bottom: 0; left: 0; right: 0; min-height: 520px; min-width: 760px; }
+.sidebar { position: absolute; top: 0; bottom: 0; left: 0; width: 33%; background-color: #0072C6; }
+.owaLogoContainer { position: absolute; top: 50%; right: 48px; margin-top: -90px; }
+.owaLogo { width: 150px; height: 150px; }
+.logonContainer { position: absolute; top: 50%; left: 33%; margin-top: -190px; padding-left: 64px; }
+.logonDiv { width: 310px; }
+.signInImageHeader { font-size: 48px; line-height: 58px; color: #333; margin: 0 0 36px -3px; font-weight: 300; letter-spacing: -0.5px; }
+.signInInputLabel { font-family: "Segoe UI", "Segoe UI WPC", Tahoma, Arial, sans-serif; font-size: 14px; color: #666666; margin: 0 0 6px 0; }
+.signInInputText { width: 296px; height: 30px; margin: 0 0 22px 0; padding: 0 6px; border: 1px solid #CCCCCC; font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size: 14px; color: #333; outline: none; border-radius: 0; box-sizing: content-box; }
+.signInInputText:hover { border-color: #999999; }
+.signInInputText:focus { border-color: #0072C6; }
+.signInError { font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size: 13px; color: #C1272D; margin: -10px 0 18px 0; width: 300px; display: none; }
+.wrng { display: none; }
+.signInEnter { margin-top: 4px; }
+.signinbutton { display: inline-block; cursor: pointer; outline: none; }
+.signinbutton .imgLnk { width: 30px; height: 30px; vertical-align: middle; }
+.signinbutton:hover .imgLnk circle, .signinbutton:focus .imgLnk circle { fill: #e6e6e6; }
+.signinTxt { font-size: 26px; vertical-align: middle; padding-left: 10px; color: #333; }
+.hidden-submit { position: absolute; left: -9999px; }
+#dvErr { background: #fff4ce; padding: 8px; font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size: 13px; }
+@media (max-width: 760px) {
+  .sidebar { display: none; }
+  .logonContainer { left: 0; padding-left: 24px; }
+}
