@@ -45,7 +45,7 @@ Needs Linux or WSL2 with `/dev/kvm`, and internet access for the Debian netinst 
 sudo build/setup-wsl.sh        # Packer, QEMU, ISO tools; add --test for nmap, Trivy, Lynis and friends
 sudo usermod -aG kvm $USER     # then log out/in
 
-build/build.sh 1.0.1           # about 20 minutes; writes dist/Flytrap-1.0.1.ova (+ .sha256)
+build/build.sh 1.0.2           # about 20 minutes; writes dist/Flytrap-1.0.2.ova (+ .sha256)
 python3 -m unittest discover -s tests -v
 ```
 
@@ -92,7 +92,7 @@ build/make-hyperv.sh my-flytrap.toml [mail.key]   # writes dist/Flytrap-<ver>.vh
 
 ```powershell
 # elevated PowerShell on the Hyper-V host
-.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.0.1.vhdx -ConfigIso .\my-flytrap.iso
+.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.0.2.vhdx -ConfigIso .\my-flytrap.iso
 ```
 
 The script copies the disk, so `dist/` stays clean for the next VM. On the Default Switch, use
