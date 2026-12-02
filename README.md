@@ -532,7 +532,7 @@ blacklisted, and the journal is persistent.
 | Upgrade in place | `sudo flytrap-upgrade flytrap-update-X.Y.Z.tar.gz` (see below) |
 | Upgrade from an attached update ISO | reboot, or `sudo flytrap-upgrade --iso` |
 | Undo the last upgrade | `sudo flytrap-upgrade --rollback` |
-| Installed version | `flytrap-upgrade --version` |
+| Installed version | `sudo flytrap-upgrade --version` |
 
 ### Upgrading in place
 
@@ -548,6 +548,10 @@ the bundle and its signature. Check the ISO against its `.sha256`, attach it to 
 and reboot. At boot, `flytrap-upgrade-iso.service` installs the update if it is signed by the
 release key and newer than what is installed. Otherwise it does nothing, so the ISO can stay
 attached. To install without a reboot, run `sudo flytrap-upgrade --iso` over admin SSH.
+
+The OVA ships without a CD drive. If the VM has none, add a CD/DVD drive in **Edit Settings**
+first (an IDE drive needs the VM powered off). Without one, `/dev/sr0` does not exist and the mount
+fails.
 
 **Over SSH.**
 1. Download both files from the release page.
