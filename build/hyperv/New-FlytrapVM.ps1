@@ -130,6 +130,6 @@ for ($i = 1; $i -le $count; $i++) {
 }
 Write-Host "First boot takes about 30 seconds; the console shows the addresses (vmconnect localhost '$Name')."
 Write-Host "Admin SSH:  ssh -p 22222 ftadmin@<ip>      (from an address in admin_ips)"
-Write-Host "The config with its match_mac lines is $cfgOut: keep it for later changes."
+Write-Host "The config with its match_mac lines is ${cfgOut}: keep it for later changes."
 Write-Host "After first boot, detach the ISO and delete it (it holds the mail API key):"
 Write-Host "    Set-VMDvdDrive -VMName '$Name' -ControllerNumber 1 -ControllerLocation 0 -Path `$null"
