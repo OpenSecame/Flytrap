@@ -175,8 +175,10 @@ def render(cfg, st: dict, running: bool, now: float, spooled: int = 0):
         secs.append(_section("Latest alerts", _table(["When", "Source", "Decoys", ""], inc_rows, (1,))))
 
     slot = a.heartbeat or "off"
+    from .mailers import PROVIDERS
+    via = getattr(PROVIDERS.get(a.provider), "label", "") or a.provider
     footer = (f"Flytrap sends this every {e(slot)} UTC. If it stops arriving, the appliance is down or cannot "
-              f"reach {e(a.provider)}. Change or turn it off with <code>heartbeat</code> under "
+              f"reach {e(via)}. Change or turn it off with <code>heartbeat</code> under "
               f"<code>[alerts]</code> in <code>/etc/flytrap/flytrap.toml</code>.")
     html_body = _shell(cfg, now, _pill(tag, kind), e(head), e(verdict), "".join(secs), footer)
     text = (f"FLYTRAP  {head}\n\n{verdict}\n\n"

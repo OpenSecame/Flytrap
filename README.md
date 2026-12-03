@@ -34,11 +34,13 @@ commands. OpenCanary was considered and not used:
 | `build/make_ova.py` | Writes the OVF descriptor (vApp properties) and packs the OVA |
 | `build/make_update.py` | Builds and signs the in-place update bundle for a release |
 | `build/make_update_iso.sh` | Wraps the signed bundle in the update ISO (attach and reboot to upgrade) |
+| `build/make_hyperv_zip.sh` | Packs the Hyper-V download: the disk as a VHDX plus the PowerShell scripts |
+| `build/hyperv/` | `New-FlytrapVM.ps1` and `New-FlytrapConfigIso.ps1`: deploy on Hyper-V from Windows alone |
 | `provision/provision.sh` | Turns minimal Debian into the appliance (packages, users, hardening) |
 | `rootfs/` | Files copied into the image: daemon in `opt/flytrap`, units, sysctl, helper scripts |
 | `rootfs/etc/flytrap/flytrap.toml.example` | Every config option, commented |
 | `rootfs/opt/flytrap/flytrap/webui/` | Lookalike login pages for each web decoy: HTML templates and static files served at the vendor's paths |
-| `tests/test_offline.py` | Unit tests: alert dedup, SNMP, SIP, NTLM, personas, config rendering, OVF, upgrades, web UIs, certificates |
+| `tests/test_offline.py` | Unit tests: alert dedup, SNMP, SIP, NTLM, personas, config rendering, OVF, upgrades, web UIs, certificates, weekly check-in |
 | `docs/brand/` | Logo, favicon, README banner, social preview, brand guide |
 | `local/` | Git-ignored: your own site notes and configs |
 
@@ -93,23 +95,37 @@ the VM does not have (a VM deployed from an older OVA lacks newer properties suc
 that exists always wins, even when blank. The boot log lists what was kept. A config from an
 attached ISO still replaces the file whole.
 
-### Hyper-V (lab or production)
+### Hyper-V
 
-Hyper-V cannot import an OVA, but the same disk runs as a Generation 1 VM. Configuration comes
-from a config ISO, because Hyper-V has no vApp properties.
+Hyper-V cannot import an OVA, so each release also carries `Flytrap-X.Y.Z-hyperv.zip`: the same
+disk as a VHDX for a Generation 1 VM, and two PowerShell scripts. Nothing else is needed on the
+Windows side, no WSL and no ISO tools. Configuration comes from a config ISO, because Hyper-V has
+no vApp properties.
 
-```bash
-build/make-hyperv.sh my-flytrap.toml [mail.key]   # writes dist/Flytrap-<ver>.vhdx and my-flytrap.iso
-```
+1. Fill in `flytrap.toml` from `flytrap.toml.example` in the zip, one `[[interface]]` per decoy,
+   and put the mail API key in a file of its own.
+2. As a member of Hyper-V Administrators (or elevated):
 
-```powershell
-# elevated PowerShell on the Hyper-V host
-.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.2.3.vhdx -ConfigIso .\my-flytrap.iso
-```
+   ```powershell
+   Unblock-File .\*.ps1
+   .\New-FlytrapVM.ps1 -Vhdx .\Flytrap-1.2.3.vhdx -Config .\flytrap.toml -MailKey .\mail.key `
+       -Name PRN-FLOOR2 -SwitchName 'Production' -Vlan @{ nic1 = 16; nic2 = 40; nic3 = 100 }
+   ```
 
-The script copies the disk, so `dist/` stays clean for the next VM. On the Default Switch, use
-`address = "dhcp"` and admin IPs covering the NAT range. The console shows the leased address.
-Pass `-AllowMacSpoofing` if the config sets a custom MAC.
+3. When the console shows the addresses, detach the config ISO and delete it: it holds the key.
+
+The script copies the disk, adds one adapter per nicN (eight synthetic, then up to four legacy),
+puts each on its access VLAN, or a trunk with `-Trunk @{ nic1 = '1-4094' }` for sub-interfaces
+such as `nic1.40`, builds the config ISO and starts the VM. Hyper-V adapters reach the guest in no
+fixed order, so the script gives each a fixed MAC and writes it into the config as `match_mac`.
+That keeps every decoy on the network you meant. The config with those lines is kept beside the
+VM for later changes. An interface that sets `mac` gets that MAC from Hyper-V itself, so no MAC
+spoofing is needed.
+
+For a lab on the Default Switch, use `address = "dhcp"` and admin IPs covering its NAT range; the
+console shows the leased addresses. `New-FlytrapConfigIso.ps1` also works on its own, to make a
+config ISO for re-configuring a VM or for standalone ESXi. On Linux, `build/make-hyperv.sh` makes
+the VHDX and config ISO from a built OVA.
 
 ### OVF properties
 
@@ -496,6 +512,12 @@ trigger alerts, and a decoy that has to be whitelisted for monitoring has been d
 - **Syslog:** RFC 5424 with a JSON body. Each event is one line, budgeted at 60 lines per
   source per minute, plus one `incident_summary` line per email.
 - **Local log:** `/var/log/flytrap/events.jsonl`, kept for 90 days.
+- **Weekly check-in:** a decoy nobody touches never emails, so silence alone cannot tell "quiet"
+  from "dead". From 1.2.3 the appliance sends a check-in every `heartbeat` ("Mon 09:00" UTC by
+  default): the decoys are running, and the week's alerts, logins and exploit attempts. If it
+  stops arriving, the appliance is down or cannot reach the mail API. A slot missed while the
+  appliance was off is sent when it is back. Set `heartbeat = "off"` under `[alerts]` to turn it
+  off, or run `sudo flytrap-test-email --heartbeat` to send one now.
 
 Captured passwords may be real ones, typed by mistake. Protect the alert mailbox and the syslog
 store accordingly.
@@ -542,6 +564,7 @@ blacklisted, and the journal is persistent.
 | Upgrade in place | `sudo flytrap-upgrade flytrap-update-X.Y.Z.tar.gz` (see below) |
 | Upgrade from an attached update ISO | reboot, or `sudo flytrap-upgrade --iso` |
 | Undo the last upgrade | `sudo flytrap-upgrade --rollback` |
+| Send the weekly check-in now | `sudo flytrap-test-email --heartbeat` |
 | Installed version | `sudo flytrap-upgrade --version` |
 
 ### Upgrading in place
@@ -607,7 +630,8 @@ After that the appliance holds the release key and later upgrades are checked by
 **Releasing (maintainers).** `python3 build/make_update.py --version X.Y.Z --sign <release key>`
 builds the bundle from the committed `rootfs/`, signs it with `ssh-keygen -Y sign -n
 flytrap-update` and checks the signature against `rootfs/opt/flytrap/release-signers`. Then
-`build/make_update_iso.sh X.Y.Z` wraps the signed bundle in the update ISO. Keep the private key
+`build/make_update_iso.sh X.Y.Z` wraps the signed bundle in the update ISO, and
+`build/make_hyperv_zip.sh X.Y.Z` packs the Hyper-V download from the OVA. Keep the private key
 off the build VM and out of the repository.
 
 ## Known limits

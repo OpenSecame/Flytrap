@@ -87,7 +87,7 @@
       <li><strong>Deploy the OVA</strong> in vCenter, or run the same disk on Hyper-V. One appliance can sit on several VLANs at once, with an adapter per VLAN or one trunk.</li>
       <li><strong>Give each VLAN a decoy that belongs there.</strong> A printer on the user VLAN, a UPS card or an iDRAC on the server VLAN, a switch on network management. Copy your real naming scheme so the decoy blends in.</li>
       <li><strong>Point it at your mail provider.</strong> A send-only API key for SendGrid, Brevo, Mailgun, Postmark, Resend, Mailjet or Amazon SES, and the mailbox that should hear about it. Syslog too, if you have somewhere to send it.</li>
-      <li><strong>Forget about it.</strong> It patches itself from Debian security updates, and new Flytrap releases install in place, keeping your settings: attach the signed update ISO and reboot. You hear from it only when something touches it.</li>
+      <li><strong>Forget about it.</strong> It patches itself from Debian security updates, and new Flytrap releases install in place, keeping your settings: attach the signed update ISO and reboot. You hear from it when something touches it, and once a week it checks in so you know it is still alive.</li>
     </ol>
     <div class="grid g3" style="margin-top:32px">
       <div class="card"><h3>One incident per source</h3><p>Every probe, login and request from an address joins one incident. The email goes when the source has been quiet for 45 seconds, or five minutes after it started, whichever comes first.</p></div>
@@ -160,7 +160,7 @@
     <div class="grid g3" style="margin-top:24px">
       <div class="card"><h3>VMware vSphere</h3><p>Deploy OVF Template, map the decoy network to a port group and fill in the properties. ESXi 6.7 and later; proven on vCenter with ESXi 8.</p></div>
       <div class="card"><h3>Standalone ESXi</h3><p>Set <code>guestinfo.flytrap.*</code> options on the VM, or attach a config ISO for the first boot.</p></div>
-      <div class="card"><h3>Hyper-V</h3><p>The same disk runs as a Generation 1 VM. A build script makes the VHDX and config ISO, and a PowerShell script creates the VM.</p></div>
+      <div class="card"><h3>Hyper-V</h3><p>The same disk runs as a Generation 1 VM. Each release has a Hyper-V download: the VHDX and a PowerShell script that builds the config ISO, creates the VM and puts each decoy on its VLAN. Nothing else to install.</p></div>
     </div>
     <ol class="steps narrow" style="margin-top:28px">
       <li><strong>Download and deploy</strong> the OVA from the latest release.</li>
