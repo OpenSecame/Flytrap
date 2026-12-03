@@ -177,6 +177,8 @@ def main(argv=None):
     ap.add_argument("--runtime", default=config.DEFAULT_RUNTIME)
     ap.add_argument("--test-email", action="store_true", help="send one test email and exit")
     ap.add_argument("--check", action="store_true", help="validate config and list decoys")
+    ap.add_argument("--heartbeat", action="store_true",
+                    help="send the weekly check-in if due (with --test-email: send one now)")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
@@ -191,8 +193,12 @@ def main(argv=None):
         print(f"organisation: {cfg.organisation or '-'}; domain {cfg.domain} / {cfg.dns_domain}")
         print(f"alerts via {cfg.alerts.provider} ({api_host(cfg.alerts) or '?'}) -> "
               f"{', '.join(cfg.alerts.recipients) or 'NOT SET'} from {cfg.alerts.sender or 'NOT SET'}; "
-              f"key {'present' if cfg.mail_key else 'MISSING'}; syslog {cfg.syslog.host or 'off'}")
+              f"key {'present' if cfg.mail_key else 'MISSING'}; syslog {cfg.syslog.host or 'off'}; "
+              f"weekly check-in {cfg.alerts.heartbeat or 'off'}{'' if (cfg.alerts.heartbeat or 'off') == 'off' else ' UTC'}")
         return 0
+    if args.heartbeat:
+        from . import heartbeat
+        return asyncio.run(heartbeat.run(cfg, force=args.test_email))
     if args.test_email:
         return asyncio.run(test_email(cfg))
     asyncio.run(run(cfg))

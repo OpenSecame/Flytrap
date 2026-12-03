@@ -1,0 +1,13 @@
+# Hourly check whether the weekly check-in email is due (alerts.heartbeat, default "Mon 09:00" UTC).
+# Hourly rather than weekly so a slot missed while the appliance was off, or a failed send, is caught
+# up within the hour.
+[Unit]
+Description=Flytrap weekly check-in email (hourly due check)
+
+[Timer]
+OnCalendar=*-*-* *:00:00
+RandomizedDelaySec=120
+Persistent=true
+
+[Install]
+WantedBy=timers.target

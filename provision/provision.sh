@@ -50,7 +50,7 @@ python3 -c 'import sys; sys.path.insert(0, "/opt/flytrap"); from flytrap.upgrade
 
 # services
 systemctl enable systemd-networkd systemd-timesyncd nftables ssh \
-    flytrap-firstboot.service flytrap.service flytrap-dnsallow.timer flytrap-upgrade-iso.service flytrap-allowrefill.service
+    flytrap-firstboot.service flytrap.service flytrap-dnsallow.timer flytrap-upgrade-iso.service flytrap-allowrefill.service flytrap-heartbeat.timer
 systemctl disable networking.service 2>/dev/null || true
 systemctl mask systemd-networkd-wait-online.service   # do not hang boot when a VLAN has no link
 # systemd-resolved is not installed: /etc/resolv.conf is written by flytrap-apply

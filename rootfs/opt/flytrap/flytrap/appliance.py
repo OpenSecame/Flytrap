@@ -600,6 +600,11 @@ def validate(cfg: dict, devices: dict, key_present: bool) -> list[str]:
         problems.append("alerts.sender is empty: set a sender verified with your mail provider")
     if not key_present:
         problems.append("no mail API key in /etc/flytrap/mail.key: no email alerts")
+    from .heartbeat import parse as parse_heartbeat
+    try:
+        parse_heartbeat(al.get("heartbeat", "Mon 09:00"))
+    except ValueError as exc:
+        problems.append(f"{exc}: no weekly check-in")
     if not cfg.get("appliance", {}).get("dns_servers"):
         problems.append("appliance.dns_servers is empty: the mail API cannot be resolved")
     if len(cfg.get("interface", [])) > 1:

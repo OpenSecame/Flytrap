@@ -55,6 +55,7 @@ class Alerts:
     portscan_window: int = 60
     alert_on_outbound_block: bool = True
     show_passwords: bool = True
+    heartbeat: str = "Mon 09:00"        # weekly check-in email, UTC day and time; "off" = none
 
 
 @dataclass

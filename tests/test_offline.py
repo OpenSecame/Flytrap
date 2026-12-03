@@ -1201,3 +1201,138 @@ class CertTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HeartbeatTests(unittest.TestCase):
+    """Weekly check-in email (1.2.3)."""
+
+    def setUp(self):
+        from flytrap import heartbeat
+        self.hb = heartbeat
+        self.tmp = tempfile.mkdtemp()
+        self.cfg = load_cfg(self.tmp)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_parse(self):
+        self.assertEqual(self.hb.parse("Mon 09:00"), (0, 9, 0))
+        self.assertEqual(self.hb.parse("friday 17:30"), (4, 17, 30))
+        for off in ("off", "", None, "OFF"):
+            self.assertIsNone(self.hb.parse(off))
+        for bad in ("Mon", "9:00", "Xyz 09:00", "Mon 24:00", "Mon 09:60"):
+            with self.assertRaises(ValueError):
+                self.hb.parse(bad)
+
+    def test_last_slot(self):
+        # 2026-12-02 is a Wednesday
+        wed_noon = 1796212800.0
+        self.assertEqual(time.strftime("%a %H:%M", time.gmtime(wed_noon)), "Wed 12:00")
+        s = self.hb.last_slot(wed_noon, (0, 9, 0))
+        self.assertEqual(time.strftime("%Y-%m-%d %a %H:%M", time.gmtime(s)), "2026-11-30 Mon 09:00")
+        s = self.hb.last_slot(wed_noon, (2, 13, 0))    # later today: last week's
+        self.assertEqual(time.strftime("%Y-%m-%d %a %H:%M", time.gmtime(s)), "2026-11-25 Wed 13:00")
+        s = self.hb.last_slot(wed_noon, (2, 12, 0))    # exactly now
+        self.assertEqual(s, wed_noon)
+
+    def _write_logs(self, now):
+        import gzip
+        old, recent = now - 9 * 86400, now - 2 * 86400
+        lines = [
+            {"kind": "login", "ts": recent, "src_ip": "192.0.2.99", "detail": {}},
+            {"kind": "exploit", "ts": recent, "src_ip": "192.0.2.99", "detail": {}},
+            {"kind": "syn", "ts": recent, "src_ip": "192.0.2.60", "detail": {"whitelisted": True}},
+            {"kind": "incident_summary", "src_ip": "192.0.2.99", "last": recent, "personas": ["apc-ups"],
+             "logins": 1},
+            {"kind": "login", "ts": old, "src_ip": "192.0.2.98", "detail": {}},
+        ]
+        with open(os.path.join(self.tmp, "events.jsonl"), "w") as fh:
+            fh.write(json.dumps(lines[0]) + "\nnot json\n" + json.dumps(lines[1]) + "\n")
+        with open(os.path.join(self.tmp, "events.jsonl.1"), "w") as fh:
+            fh.write(json.dumps(lines[2]) + "\n" + json.dumps(lines[3]) + "\n")
+        with gzip.open(os.path.join(self.tmp, "events.jsonl.2.gz"), "wt") as fh:
+            fh.write(json.dumps(lines[4]) + "\n")
+
+    def test_week_stats_reads_rotated_logs(self):
+        now = time.time()
+        self._write_logs(now)
+        st = self.hb.week_stats(self.tmp, now)
+        self.assertEqual((st["alerts"], st["logins"], st["exploits"], st["whitelisted"], st["sources"]),
+                         (1, 1, 1, 1, 1))     # the 9-day-old login is outside the week
+
+    def test_render_subjects(self):
+        now = time.time()
+        quiet = {"alerts": 0, "logins": 0, "exploits": 0, "events": 0, "whitelisted": 3, "sources": 0,
+                 "incidents": []}
+        subj, text, body = self.hb.render(self.cfg, quiet, True, now)
+        self.assertIn("UPS-03 check-in: quiet week", subj)
+        self.assertIn("Nobody has touched me", body)
+        self.assertIn("Mon 09:00 UTC", body)
+        self.assertNotIn("—", body + text)
+        busy = dict(quiet, alerts=2, events=5, sources=2,
+                    incidents=[{"src_ip": "192.0.2.99", "last": now, "personas": ["apc-ups"], "logins": 1}])
+        subj, _, body = self.hb.render(self.cfg, busy, True, now)
+        self.assertIn("2 alerts this week", subj)
+        self.assertIn("192.0.2.99", body)
+        subj, _, body = self.hb.render(self.cfg, quiet, False, now)
+        self.assertIn("DECOYS NOT RUNNING", subj)
+
+    def test_run_is_due_once_a_week(self):
+        sent = []
+
+        class M:
+            def __init__(self, cfg):
+                self.spool = os.path.join(cfg.state_dir, "outbox")
+                self.last_error = ""
+
+            async def send(self, subject, text, html_body, spool=True):
+                sent.append(subject)
+                return True
+
+        from flytrap import mailers
+        orig, mailers.Mailer = mailers.Mailer, M
+        orig_run, self.hb.daemon_running = self.hb.daemon_running, lambda: True
+        try:
+            mon_0930 = 1796031000.0       # 2026-11-30 Mon 09:30 UTC
+            self.assertEqual(time.strftime("%a %H:%M", time.gmtime(mon_0930)), "Mon 09:30")
+            run = lambda t, force=False: asyncio.run(self.hb.run(self.cfg, now=t, force=force))
+            self.assertEqual(run(mon_0930 - 3 * 86400), 0)     # first run: starts the clock, no email
+            self.assertEqual(sent, [])
+            self.assertEqual(run(mon_0930), 0)                  # slot passed since: due
+            self.assertEqual(len(sent), 1)
+            run(mon_0930 + 3600)                                # same week: not again
+            run(mon_0930 + 6 * 86400)
+            self.assertEqual(len(sent), 1)
+            run(mon_0930 + 7 * 86400 + 600)                     # next Monday
+            self.assertEqual(len(sent), 2)
+            run(mon_0930 + 7 * 86400 + 900, force=True)         # flytrap-test-email --heartbeat
+            self.assertEqual(len(sent), 3)
+            run(mon_0930 + 7 * 86400 + 1200)                    # a forced send does not move the clock
+            self.assertEqual(len(sent), 3)
+            self.cfg.alerts.heartbeat = "off"
+            run(mon_0930 + 14 * 86400)
+            self.assertEqual(len(sent), 3)
+            self.cfg.alerts.heartbeat = "Mon 9"
+            self.assertEqual(run(mon_0930 + 14 * 86400), 2)     # bad setting: reported, not sent
+        finally:
+            mailers.Mailer, self.hb.daemon_running = orig, orig_run
+
+    def test_units_and_upgrade(self):
+        from flytrap import upgrade
+        for unit in ("flytrap-heartbeat.timer", "flytrap-heartbeat.service"):
+            rel = "etc/systemd/system/" + unit
+            self.assertTrue(os.path.exists(os.path.join(HERE, "..", "rootfs", rel)))
+            self.assertTrue(upgrade.path_ok(rel))
+        self.assertIn("flytrap-heartbeat.timer", upgrade.ENABLE)
+        with open(os.path.join(HERE, "..", "provision", "provision.sh")) as fh:
+            self.assertIn("flytrap-heartbeat.timer", fh.read())
+        with open(os.path.join(HERE, "..", "rootfs", "etc/systemd/system/flytrap-heartbeat.service")) as fh:
+            svc = fh.read()
+        self.assertIn("User=flytrap", svc)
+        self.assertIn("LoadCredential=mail_key:/etc/flytrap/mail.key", svc)
+
+    def test_bad_setting_is_flagged_by_apply(self):
+        cfg = tomllib.loads(CFG)
+        cfg["alerts"]["heartbeat"] = "someday"
+        problems = appliance.validate(cfg, {"nic1": "ens160", "nic1.40": "ens160.40", "nic2": "ens192"}, True)
+        self.assertTrue(any("heartbeat" in p for p in problems), problems)

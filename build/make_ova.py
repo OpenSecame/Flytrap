@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Wrap a stream-optimised VMDK into an OVA with vApp properties for the flytrap.
 
-usage: make_ova.py --vmdk disk.vmdk --capacity-bytes N --version 1.2.2 --out Flytrap-1.2.2.ova
+usage: make_ova.py --vmdk disk.vmdk --capacity-bytes N --version 1.2.3 --out Flytrap-1.2.3.ova
 """
 import argparse
 import hashlib
@@ -197,7 +197,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--vmdk", required=True)
     ap.add_argument("--capacity-bytes", type=int, required=True)
-    ap.add_argument("--version", default="1.2.2")
+    ap.add_argument("--version", default="1.2.3")
     ap.add_argument("--name", default="Flytrap")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()

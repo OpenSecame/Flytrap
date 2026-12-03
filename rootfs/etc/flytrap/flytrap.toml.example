@@ -36,6 +36,8 @@ portscan_ports = 4                   # distinct ports within portscan_window = p
 portscan_window = 60
 alert_on_outbound_block = true       # email if the appliance itself tries to reach out
 show_passwords = true
+heartbeat = "Mon 09:00"              # weekly "still here" email, UTC day and time; "off" = none.
+                                     # Send one now: sudo flytrap-test-email --heartbeat
 
 [syslog]
 host = "192.0.2.20"                  # blank = off

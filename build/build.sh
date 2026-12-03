@@ -1,11 +1,11 @@
 #!/bin/bash
 # Build the flytrap OVA. Run on Linux or WSL2 with KVM (ls -l /dev/kvm).
 #   needs: packer, qemu-system-x86, qemu-utils, python3, openssl, curl
-#   usage: build/build.sh [version]          e.g. build/build.sh 1.2.2
+#   usage: build/build.sh [version]          e.g. build/build.sh 1.2.3
 #   env:   ISO_URL / ISO_CHECKSUM to pin an ISO, APT_PROXY=http://ip:port, HEADLESS=false to watch
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION="${1:-1.2.2}"
+VERSION="${1:-1.2.3}"
 OUT=../dist
 mkdir -p "$OUT"
 

@@ -1,0 +1,38 @@
+[Unit]
+Description=Flytrap weekly check-in email: still here, and the week's alerts
+After=network-online.target flytrap.service flytrap-dnsallow.service
+ConditionPathExists=/etc/flytrap/runtime.json
+ConditionFileNotEmpty=/etc/flytrap/mail.key
+
+[Service]
+Type=oneshot
+User=flytrap
+Group=flytrap
+Environment=PYTHONPATH=/opt/flytrap PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m flytrap --config /etc/flytrap/flytrap.toml --heartbeat
+LoadCredential=mail_key:/etc/flytrap/mail.key
+# a failed send is retried by the next hourly run; do not mark the unit failed for it
+SuccessExitStatus=1
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+StateDirectory=flytrap
+LogsDirectory=flytrap
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+MemoryMax=256M
