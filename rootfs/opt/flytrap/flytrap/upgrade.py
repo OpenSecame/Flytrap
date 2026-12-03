@@ -397,8 +397,14 @@ def restore(backup_path: str) -> str:
     with tarfile.open(backup_path, "r:gz") as tar:
         meta = json.loads(tar.extractfile("BACKUP.json").read())
         for rel in meta.get("delete", []):
-            if path_ok(rel):
-                remove_file(rel)
+            if not path_ok(rel):
+                continue
+            unit = os.path.basename(rel)
+            if live() and rel.startswith("etc/systemd/system/") and re.fullmatch(r"flytrap[\w.-]*\.(service|timer)", unit):
+                # a unit the upgrade added: stop and disable it before its file goes, or systemd keeps
+                # a running timer for a unit that no longer exists (and a dangling enable link)
+                run("systemctl", "disable", "--now", unit)
+            remove_file(rel)
         for m in tar.getmembers():
             if m.name == "BACKUP.json" or not m.isfile() or not path_ok(m.name):
                 continue
@@ -485,6 +491,8 @@ def rollback(log=print) -> int:
         activate({"enable": []})
     except UpgradeError as exc:
         log(str(exc))
+    if live():
+        run("systemctl", "reset-failed")
     ok, why = healthy()
     os.remove(path)
     if prev:   # the record now describes the restored version only loosely: drop it, 1.0.x-style scan applies
