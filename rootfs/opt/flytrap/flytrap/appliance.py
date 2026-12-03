@@ -733,6 +733,7 @@ def apply(boot: bool = False, nics=None) -> int:
                           + (r.stderr or "").strip(), file=sys.stderr)
             sh("systemctl", "restart", "nftables")
             sh("systemctl", "start", "flytrap-allowrefill.service")   # active, so it follows nftables
+            sh("systemctl", "start", "flytrap-heartbeat.timer")       # enabled by an upgrade, not yet started
             sh("systemctl", "reload", "ssh")
             sh("systemctl", "start", "flytrap-dnsallow.service")
             sh("systemctl", "restart", "flytrap.service")

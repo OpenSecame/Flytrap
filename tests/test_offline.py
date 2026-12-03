@@ -1336,3 +1336,9 @@ class HeartbeatTests(unittest.TestCase):
         cfg["alerts"]["heartbeat"] = "someday"
         problems = appliance.validate(cfg, {"nic1": "ens160", "nic1.40": "ens160.40", "nic2": "ens192"}, True)
         self.assertTrue(any("heartbeat" in p for p in problems), problems)
+
+    def test_apply_starts_the_timer_after_an_upgrade(self):
+        import inspect
+        from flytrap import upgrade
+        self.assertIn('"flytrap-heartbeat.timer"', inspect.getsource(appliance.apply))
+        self.assertIn('"--now"', inspect.getsource(upgrade.activate))

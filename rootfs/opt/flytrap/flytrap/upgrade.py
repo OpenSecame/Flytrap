@@ -363,7 +363,8 @@ def activate(man: dict) -> None:
     run("sysctl", "--system")
     for unit in man.get("enable", []):
         if re.fullmatch(r"flytrap[\w.-]*\.(service|timer)", unit):
-            run("systemctl", "enable", unit)
+            # a timer must also be started, or it waits for the next reboot
+            run("systemctl", "enable", *(["--now"] if unit.endswith(".timer") else []), unit)
     r = run("/usr/local/sbin/flytrap-apply")
     if r.returncode not in (0,):
         raise UpgradeError("flytrap-apply failed: " + r.stderr.decode("utf-8", "replace").strip()[-400:])
