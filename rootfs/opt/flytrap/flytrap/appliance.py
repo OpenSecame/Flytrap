@@ -150,8 +150,8 @@ def _read_cd(dev: str) -> tuple[str | None, str | None]:
 def toml_value(v) -> str:
     if isinstance(v, bool):
         return "true" if v else "false"
-    if isinstance(v, int):
-        return str(v)
+    if isinstance(v, (int, float)):
+        return repr(v)
     if isinstance(v, list):
         return "[" + ", ".join(toml_value(x) for x in v) + "]"
     return json.dumps(str(v))
@@ -218,6 +218,64 @@ def props_to_doc(props: dict) -> dict:
         "interface": ifaces,
     }
     return doc
+
+
+# Where each property lands in flytrap.toml. The interface properties (persona, ip, gateway, mac,
+# vlan, extra_interfaces, mgmt) shape the [[interface]] list and the management interface as a
+# whole, so they are not carried over piecemeal.
+PROP_PATHS = {
+    "hostname": [("appliance", "hostname")], "dns": [("appliance", "dns_servers")],
+    "ntp": [("appliance", "ntp_servers")], "domain": [("appliance", "domain")],
+    "dns_domain": [("appliance", "dns_domain")], "organisation": [("appliance", "organisation")],
+    "apt_proxy": [("appliance", "apt_proxy")], "reboot_time": [("appliance", "reboot_time")],
+    "admin_ips": [("management", "admin_ips")], "admin_ssh_port": [("management", "ssh_port")],
+    "admin_ssh_key": [("management", "ssh_authorized_keys")],
+    "admin_password_hash": [("management", "console_password_hash")],
+    "mail_provider": [("alerts", "provider")], "alert_to": [("alerts", "recipients")],
+    "alert_from": [("alerts", "sender")], "mail_region": [("alerts", "region")],
+    "syslog": [("syslog", "host"), ("syslog", "port"), ("syslog", "protocol")],
+    "whitelist": [("whitelist", "sources")], "whitelist_snmp": [("whitelist", "snmp")],
+    "snmp_communities": [("detection", "snmp_communities")],
+}
+IFACE_PROP_KEYS = {"name", "persona", "address", "gateway", "hostname", "mac"}
+MGMT_IFACE_KEYS = {"interface", "address", "gateway"}
+
+
+def keep_previous(doc: dict, props: dict, old: dict) -> list[str]:
+    """A reset rebuilds flytrap.toml from the VM's properties. Keep what the properties cannot say:
+    settings whose property this VM does not have (an appliance deployed from an older OVA lacks the
+    newer ones, such as whitelist_snmp) and settings no property covers (match_mac, labels, alert
+    timings). A property that exists always wins, even when blank. -> the dotted names kept."""
+    kept = []
+    owned = {path for paths in PROP_PATHS.values() for path in paths}
+    plain = lambda v: not isinstance(v, dict) and not (isinstance(v, list) and any(isinstance(x, dict) for x in v))
+    old = {s: ({k: v for k, v in b.items() if plain(v)} if isinstance(b, dict) else b) for s, b in old.items()}
+    old["interface"] = [{k: v for k, v in i.items() if plain(v)}
+                        for i in old.get("interface", []) if isinstance(i, dict)]
+    for prop, paths in PROP_PATHS.items():
+        if prop in props:
+            continue
+        for sec, key in paths:
+            if isinstance(old.get(sec), dict) and key in old[sec]:
+                if doc.setdefault(sec, {}).get(key) != old[sec][key]:
+                    doc[sec][key] = old[sec][key]
+                    kept.append(f"{sec}.{key}")
+    for sec, body in old.items():
+        if not isinstance(body, dict):
+            continue
+        for key, val in body.items():
+            if (sec, key) in owned or (sec == "management" and key in MGMT_IFACE_KEYS):
+                continue
+            if key not in doc.setdefault(sec, {}):
+                doc[sec][key] = val
+                kept.append(f"{sec}.{key}")
+    old_ifaces = {i.get("name"): i for i in old.get("interface", []) if isinstance(i, dict)}
+    for iface in doc.get("interface", []):
+        for key, val in old_ifaces.get(iface["name"], {}).items():
+            if key not in IFACE_PROP_KEYS and key not in iface:
+                iface[key] = val
+                kept.append(f"{iface['name']}.{key}")
+    return kept
 
 
 # ===================================================================== NIC discovery
@@ -688,7 +746,16 @@ def firstboot() -> int:
             props, source = props_from_vmware()
             if props:
                 key = props.pop("mail_api_key", "") or None
-                text = to_toml(props_to_doc(props))
+                doc = props_to_doc(props)
+                try:
+                    with open(cfg_path, "rb") as fh:
+                        kept = keep_previous(doc, props, tomllib.load(fh))
+                except (OSError, tomllib.TOMLDecodeError):
+                    kept = []
+                text = to_toml(doc)
+                if kept:
+                    print("flytrap: kept from the previous configuration (no property for these): "
+                          + ", ".join(kept))
         if text:
             try:
                 tomllib.loads(text)

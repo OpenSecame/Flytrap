@@ -12,7 +12,7 @@
     stays clean for the next lab VM.
 
 .EXAMPLE
-    .\New-FlytrapLabVM.ps1 -Vhdx ..\..\dist\Flytrap-1.2.1.vhdx -ConfigIso ..\..\local\lab-config.iso
+    .\New-FlytrapLabVM.ps1 -Vhdx ..\..\dist\Flytrap-1.2.2.vhdx -ConfigIso ..\..\local\lab-config.iso
 #>
 param(
     [Parameter(Mandatory)] [string] $Vhdx,

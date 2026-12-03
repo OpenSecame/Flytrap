@@ -1,3 +1,3 @@
 """Internal-network flytrap: low-interaction decoy services with SendGrid alerting."""
 
-__version__ = "1.2.1"
+__version__ = "1.2.2"

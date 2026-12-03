@@ -51,7 +51,7 @@ Needs Linux or WSL2 with `/dev/kvm`, and internet access for the Debian netinst 
 sudo build/setup-wsl.sh        # Packer, QEMU, ISO tools; add --test for nmap, Trivy, Lynis and friends
 sudo usermod -aG kvm $USER     # then log out/in
 
-build/build.sh 1.2.1           # about 20 minutes; writes dist/Flytrap-1.2.1.ova (+ .sha256)
+build/build.sh 1.2.2           # about 20 minutes; writes dist/Flytrap-1.2.2.ova (+ .sha256)
 python3 -m unittest discover -s tests -v
 ```
 
@@ -87,6 +87,12 @@ at every boot until it finds one.
 To re-read the properties later, `sudo touch /etc/flytrap/reconfigure` and reboot. Otherwise
 edit `/etc/flytrap/flytrap.toml` and run `sudo flytrap-apply`.
 
+From 1.2.2 a re-read keeps what the properties cannot say. That covers settings whose property
+the VM does not have (a VM deployed from an older OVA lacks newer properties such as
+`whitelist_snmp`) and settings no property covers (`match_mac`, labels, alert timings). A property
+that exists always wins, even when blank. The boot log lists what was kept. A config from an
+attached ISO still replaces the file whole.
+
 ### Hyper-V (lab or production)
 
 Hyper-V cannot import an OVA, but the same disk runs as a Generation 1 VM. Configuration comes
@@ -98,7 +104,7 @@ build/make-hyperv.sh my-flytrap.toml [mail.key]   # writes dist/Flytrap-<ver>.vh
 
 ```powershell
 # elevated PowerShell on the Hyper-V host
-.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.2.1.vhdx -ConfigIso .\my-flytrap.iso
+.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.2.2.vhdx -ConfigIso .\my-flytrap.iso
 ```
 
 The script copies the disk, so `dist/` stays clean for the next VM. On the Default Switch, use
@@ -560,8 +566,8 @@ fails.
 **Over SSH.**
 1. Download both files from the release page.
 2. Copy them to the appliance over admin SSH:
-   `scp -P 22222 flytrap-update-1.2.1.tar.gz* ftadmin@<ip>:`
-3. Run `sudo flytrap-upgrade flytrap-update-1.2.1.tar.gz`.
+   `scp -P 22222 flytrap-update-1.2.2.tar.gz* ftadmin@<ip>:`
+3. Run `sudo flytrap-upgrade flytrap-update-1.2.2.tar.gz`.
 
 The upgrader:
 - checks the signature against the release key the appliance shipped with
@@ -592,8 +598,8 @@ sudo mount -o ro /dev/sr0 /mnt && sudo sh /mnt/install.sh; sudo umount /mnt
 Or, with the bundle copied over by SCP, run the upgrader that is inside it:
 
 ```
-tar -xzf flytrap-update-1.2.1.tar.gz flytrap-update/upgrade.py
-sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.2.1.tar.gz
+tar -xzf flytrap-update-1.2.2.tar.gz flytrap-update/upgrade.py
+sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.2.2.tar.gz
 ```
 
 After that the appliance holds the release key and later upgrades are checked by signature.

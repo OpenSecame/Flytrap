@@ -378,6 +378,46 @@ class ApplianceTests(unittest.TestCase):
         self.assertNotIn("nic3.30", dev)              # no adapter left
         self.assertEqual(pins["nic2"], "00:00:5e:00:53:01")
 
+    def test_reset_keeps_settings_the_properties_lack(self):
+        old = tomllib.loads("""
+[appliance]
+hostname = "OLD-NAME"
+[alerts]
+recipients = ["old@example.com"]
+login_followup_seconds = 120
+quiet_seconds = 30.5
+[whitelist]
+sources = ["192.0.2.9"]
+snmp = ["192.0.2.60"]
+syslog = true
+[[interface]]
+name = "nic1"
+persona = "apc-ups"
+match_mac = "00:00:5e:00:53:01"
+label = "server VLAN"
+[[interface]]
+name = "nic9"
+match_mac = "00:00:5e:00:53:09"
+""")
+        # an older OVA: no whitelist_snmp property; whitelist exists but is blank
+        props = {"hostname": "NEW-NAME", "persona": "hp-laserjet", "ip": "192.0.2.10/24",
+                 "alert_to": "new@example.com", "whitelist": ""}
+        doc = appliance.props_to_doc(props)
+        kept = appliance.keep_previous(doc, props, old)
+        self.assertEqual(doc["whitelist"]["snmp"], ["192.0.2.60"])       # no property: kept
+        self.assertEqual(doc["whitelist"]["sources"], [])                 # blank property wins
+        self.assertEqual(doc["appliance"]["hostname"], "NEW-NAME")
+        self.assertEqual(doc["alerts"]["recipients"], ["new@example.com"])
+        self.assertEqual(doc["alerts"]["login_followup_seconds"], 120)    # no property at all
+        nic1 = doc["interface"][0]
+        self.assertEqual((nic1["persona"], nic1["match_mac"], nic1["label"]),
+                         ("hp-laserjet", "00:00:5e:00:53:01", "server VLAN"))
+        self.assertEqual(len(doc["interface"]), 1)                        # removed decoys stay removed
+        self.assertIn("whitelist.snmp", kept)
+        again = tomllib.loads(appliance.to_toml(doc))
+        self.assertEqual(again["alerts"]["quiet_seconds"], 30.5)
+        self.assertEqual(again["whitelist"]["snmp"], ["192.0.2.60"])
+
     def test_firewall_restart_refills_allow_list(self):
         from flytrap import upgrade
         name = "flytrap-allowrefill.service"
