@@ -1268,7 +1268,7 @@ class HeartbeatTests(unittest.TestCase):
         self.assertIn("UPS-03 check-in: quiet week", subj)
         self.assertIn("Nobody has touched me", body)
         self.assertIn("Mon 09:00 UTC", body)
-        self.assertNotIn("—", body + text)
+        self.assertNotIn("\u2014", body + text)
         busy = dict(quiet, alerts=2, events=5, sources=2,
                     incidents=[{"src_ip": "192.0.2.99", "last": now, "personas": ["apc-ups"], "logins": 1}])
         subj, _, body = self.hb.render(self.cfg, busy, True, now)
