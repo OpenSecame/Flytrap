@@ -113,31 +113,58 @@ async def serve_ssh(ctx, state_dir):
     ctx.loop = loop
     log.info("listening %s/tcp on %s (%s ssh)", ctx.svc["port"], ctx.iface.device or "*", ctx.persona_name)
 
+    def release(ip):
+        _sem.release()
+        with _lock:
+            _active[ip] -= 1
+            if _active[ip] <= 0:
+                _active.pop(ip, None)
+
     async def accept_loop():
+        # Only cancellation may end this loop: an accept error (EMFILE, ENOBUFS, ...) used to
+        # kill the SSH decoy until restart. Back off instead, doubling to 5 s, and log once per burst.
+        backoff = 0.0
         while True:
-            conn, peer = await loop.sock_accept(lsock)
-            local = conn.getsockname()
-            ev = Event(kind="connect", src_ip=peer[0], src_port=peer[1], dst_ip=local[0], dst_port=local[1],
-                       service="ssh", persona=ctx.persona_name, iface=ctx.iface.label or ctx.iface.name)
-            ctx.hub.emit(ev, ctx.iface.device)
-            with _lock:
-                busy = _active.get(peer[0], 0) >= MAX_PER_SOURCE
-            if busy or not _sem.acquire(blocking=False):
-                conn.close()
+            try:
+                conn, peer = await loop.sock_accept(lsock)
+            except OSError as exc:
+                if not backoff:
+                    log.warning("ssh accept failed on %s: %s; backing off", ctx.iface.device or "*", exc)
+                backoff = min(backoff * 2 or 0.5, 5.0)
+                await asyncio.sleep(backoff)
                 continue
-            with _lock:
-                _active[peer[0]] = _active.get(peer[0], 0) + 1
+            backoff = 0.0
+            started = False
+            try:
+                local = conn.getsockname()
+                ev = Event(kind="connect", src_ip=peer[0], src_port=peer[1], dst_ip=local[0], dst_port=local[1],
+                           service="ssh", persona=ctx.persona_name, iface=ctx.iface.label or ctx.iface.name)
+                ctx.hub.emit(ev, ctx.iface.device)
+                with _lock:
+                    busy = _active.get(peer[0], 0) >= MAX_PER_SOURCE
+                if busy or not _sem.acquire(blocking=False):
+                    continue
+                with _lock:
+                    _active[peer[0]] = _active.get(peer[0], 0) + 1
 
-            def run(c=conn, p=peer, lo=local):
+                def run(c=conn, p=peer, lo=local):
+                    try:
+                        _session(c, ctx, host_keys, p, lo)
+                    finally:
+                        release(p[0])
+
                 try:
-                    _session(c, ctx, host_keys, p, lo)
-                finally:
-                    _sem.release()
-                    with _lock:
-                        _active[p[0]] -= 1
-                        if _active[p[0]] <= 0:
-                            _active.pop(p[0], None)
-
-            threading.Thread(target=run, daemon=True).start()
+                    threading.Thread(target=run, daemon=True).start()
+                    started = True
+                except RuntimeError:   # cannot start a thread: give the slot back, drop the client
+                    release(peer[0])
+            except Exception as exc:   # one bad connection must not end the decoy either
+                log.warning("ssh connection setup failed: %s: %s", exc.__class__.__name__, exc)
+            finally:
+                if not started:
+                    try:
+                        conn.close()
+                    except OSError:
+                        pass
 
     return asyncio.create_task(accept_loop())

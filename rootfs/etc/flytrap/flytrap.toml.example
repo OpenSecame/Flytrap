@@ -31,7 +31,9 @@ sender = "flytrap@example.com"       # required: verified with the provider (key
 quiet_seconds = 45                   # send once the source has been quiet this long...
 max_hold_seconds = 300               # ...or this long after its first packet
 cooldown_seconds = 3600              # then one follow-up digest per hour while it keeps going
-max_emails_per_hour = 30             # global cap
+max_emails_per_hour = 30             # global cap; logins and exploits go first
+max_emails_per_day = 200             # second cap, so a long flood cannot use up the mail API quota
+max_open_incidents = 5000            # sources tracked at once; scan-only ones are dropped first when full
 portscan_ports = 4                   # distinct ports within portscan_window = port scan
 portscan_window = 60
 alert_on_outbound_block = true       # email if the appliance itself tries to reach out

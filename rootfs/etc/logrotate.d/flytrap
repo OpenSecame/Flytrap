@@ -1,6 +1,7 @@
 /var/log/flytrap/events.jsonl {
     daily
     rotate 90
+    maxsize 200M
     compress
     delaycompress
     missingok

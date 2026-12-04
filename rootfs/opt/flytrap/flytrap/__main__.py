@@ -151,9 +151,8 @@ async def run(cfg):
     for t in tasks:
         t.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
-    # flush anything pending so a restart does not lose an open incident: a clock far in the future
-    # makes every incident due without touching its real first/last-seen times
-    await agg.tick(now=time.time() + 10 ** 6)
+    # flush anything pending so a restart does not lose an open incident, within the email caps
+    await agg.tick(flush=True)
 
 
 async def test_email(cfg):

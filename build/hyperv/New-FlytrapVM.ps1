@@ -19,12 +19,12 @@
 
 .EXAMPLE
     # one decoy per VLAN on an external switch
-    .\New-FlytrapVM.ps1 -Vhdx .\Flytrap-1.2.3.vhdx -Config .\flytrap.toml -MailKey .\mail.key `
+    .\New-FlytrapVM.ps1 -Vhdx .\Flytrap-1.2.4.vhdx -Config .\flytrap.toml -MailKey .\mail.key `
         -Name PRN-FLOOR2 -SwitchName 'Production' -Vlan @{ nic1 = 16; nic2 = 40; nic3 = 100 }
 
 .EXAMPLE
     # lab on the Default Switch (use address = "dhcp" in the config)
-    .\New-FlytrapVM.ps1 -Vhdx .\Flytrap-1.2.3.vhdx -Config .\lab.toml
+    .\New-FlytrapVM.ps1 -Vhdx .\Flytrap-1.2.4.vhdx -Config .\lab.toml
 #>
 param(
     [Parameter(Mandatory)] [string] $Vhdx,

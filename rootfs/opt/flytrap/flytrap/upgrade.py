@@ -424,10 +424,20 @@ def restore(backup_path: str) -> str:
 def upgrade(bundle: str, sig: str | None = None, expect_sha: str | None = None, force: bool = False,
             log=print) -> int:
     cur = installed_version()
-    how = verify(bundle, sig, expect_sha)
-    log(f"verified: {how}")
-    work = tempfile.mkdtemp(prefix="flytrap-upgrade-")
+    work = tempfile.mkdtemp(prefix="flytrap-upgrade-")   # 0700, root only
     try:
+        # verify and unpack one private copy: checking the file by path and then re-opening it would
+        # let whoever owns the original (it sits in the admin's home) swap it in between
+        priv = os.path.join(work, "bundle.tar.gz")
+        shutil.copyfile(bundle, priv)
+        sig_src = sig or bundle + ".sig"
+        priv_sig = None
+        if os.path.exists(sig_src):
+            priv_sig = priv + ".sig"
+            shutil.copyfile(sig_src, priv_sig)
+        how = verify(priv, priv_sig, expect_sha)
+        log(f"verified: {how}")
+        bundle = priv
         man = unpack(bundle, work)
         new = man["version"]
         if cur != "unknown" and vtuple(new) <= vtuple(cur) and not force:

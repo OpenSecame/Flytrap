@@ -72,7 +72,16 @@ async def read_request(conn: Conn) -> Request | None:
     for ln in lines[1:]:
         k, _, v = ln.partition(":")
         headers[k.strip().lower()] = v.strip()
-    length = min(int(headers.get("content-length", "0") or 0), MAX_BODY)
+    raw_len = headers.get("content-length", "0") or "0"
+    if raw_len.isascii() and raw_len.isdigit() and len(raw_len) <= 12:
+        length = min(int(raw_len), MAX_BODY)
+    else:
+        # non-numeric or negative: read no body and close after the reply, as a strict server
+        # would, so the rest of the stream is not parsed as a second request; the request line
+        # and headers (which may carry a login) are still handled
+        conn.emit("data", note=f"invalid Content-Length {raw_len[:40]!r}")
+        length = 0
+        headers["connection"] = "close"
     while len(body) < length:
         chunk = await asyncio.wait_for(conn.reader.read(length - len(body)), 30)
         if not chunk:
@@ -578,7 +587,7 @@ def _json_fields(body: bytes) -> dict:
     import json
     try:
         data = json.loads(body.decode("utf-8", "replace"))
-    except ValueError:
+    except (ValueError, RecursionError):   # deeply nested JSON raises RecursionError, not ValueError
         return {}
     out = {}
     items = data.items() if isinstance(data, dict) else []

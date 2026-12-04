@@ -418,6 +418,48 @@ match_mac = "00:00:5e:00:53:09"
         self.assertEqual(again["alerts"]["quiet_seconds"], 30.5)
         self.assertEqual(again["whitelist"]["snmp"], ["192.0.2.60"])
 
+    def run_dnsallow(self, listing):
+        """flytrap-dnsallow against a fake nft (prints `listing`, logs batches) and a fake getent."""
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        bindir, etc, run = (os.path.join(d, x) for x in ("bin", "etc", "run"))
+        for x in (bindir, etc):
+            os.makedirs(x)
+        with open(os.path.join(etc, "allow-hosts"), "w") as fh:
+            fh.write("mailapi4 api.example.com\n")
+        with open(os.path.join(d, "listing"), "w") as fh:
+            fh.write(listing)
+        fakes = {"nft": f'#!/bin/sh\nif [ "$1" = "-f" ]; then cat >> "{d}/batches"; exit 0; fi\ncat "{d}/listing"\n',
+                 "getent": '#!/bin/sh\necho "198.51.100.1    STREAM api.example.com"\n'}
+        for name, body in fakes.items():
+            path = os.path.join(bindir, name)
+            with open(path, "w", newline="\n") as fh:
+                fh.write(body)
+            os.chmod(path, 0o755)
+        script = os.path.join(HERE, "..", "rootfs", "usr", "local", "sbin", "flytrap-dnsallow")
+        env = {**os.environ, "PATH": bindir + os.pathsep + os.environ["PATH"], "FLYTRAP_ETC": etc, "FLYTRAP_RUN": run}
+        r = subprocess.run(["sh", script], env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(os.path.join(run, "allow", "mailapi4")) as fh:
+            published = fh.read().split()
+        with open(os.path.join(d, "batches")) as fh:
+            batches = fh.read()
+        return published, batches
+
+    @unittest.skipUnless(shutil.which("sh") and shutil.which("awk") and os.name == "posix", "needs a POSIX shell")
+    def test_dnsallow_refreshes_and_publishes_only_long_lived(self):
+        listing = ("table inet flytrap {\n\tset mailapi4 {\n\t\ttype ipv4_addr\n\t\tflags timeout\n"
+                   "\t\telements = { 198.51.100.1 timeout 6h expires 5h59m59s990ms, 198.51.100.7 timeout 6h expires 9m59s996ms,\n"
+                   "\t\t\t     198.51.100.8 timeout 6h expires 2h59m59s996ms, 198.51.100.9 timeout 6h expires 1d2s }\n\t}\n}\n")
+        published, batches = self.run_dnsallow(listing)
+        self.assertEqual(published, ["198.51.100.1", "198.51.100.8", "198.51.100.9"])   # .7 lapses within 30 min
+        self.assertIn("add element inet flytrap mailapi4 { 198.51.100.1 timeout 6h }\n"
+                      "delete element inet flytrap mailapi4 { 198.51.100.1 }\n"
+                      "add element inet flytrap mailapi4 { 198.51.100.1 timeout 6h }", batches)
+        # nothing has 30 minutes left: publish what is still allowed rather than nothing
+        published, _ = self.run_dnsallow("\t\telements = { 198.51.100.7 timeout 6h expires 9m, 198.51.100.6 timeout 6h expires 45s }\n")
+        self.assertEqual(published, ["198.51.100.6", "198.51.100.7"])
+
     def test_firewall_restart_refills_allow_list(self):
         from flytrap import upgrade
         name = "flytrap-allowrefill.service"

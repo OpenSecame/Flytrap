@@ -7,12 +7,19 @@ then STATUS_LOGON_FAILURE. SMB1-only clients are dropped, as on a modern Windows
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import struct
 import uuid
 
+from ..events import clean
 from . import ntlm
 from .base import Conn
+
+log = logging.getLogger("flytrap.smb")
+NTLM_STORE_MAX = 10 * 1024 * 1024   # ntlm_hashes.txt stops growing here: a flood must not fill the disk
+_stored: set = set()                # (user, domain, challenge) already written this run
+_store_full_warned = False
 
 STATUS_SUCCESS = 0
 STATUS_MORE_PROCESSING = 0xC0000016
@@ -61,6 +68,14 @@ async def send_frame(conn: Conn, payload: bytes, ftype: int = 0):
 
 
 async def smb(conn: Conn):
+    try:
+        await _smb(conn)
+    except struct.error:
+        # a frame too short for the fields its command implies: bad input, not a decoy bug
+        conn.emit("data", note="malformed SMB2 message; dropped")
+
+
+async def _smb(conn: Conn):
     ctx = conn.ctx
     names = names_for(ctx)
     guid = uuid.uuid5(uuid.NAMESPACE_DNS, names["dns_computer"]).bytes_le
@@ -119,7 +134,7 @@ async def smb(conn: Conn):
                 who, extra = ntlm.describe(auth)
                 conn.emit("login", username=who, password=None, extra=f"SMB {extra}")
                 if ctx.cfg.store_ntlm_hashes and auth["ntlm"] == "NTLMv2":
-                    _store_hash(ctx, ntlm.hashcat_line(auth, pending_challenge))
+                    _store_hash(ctx, auth, pending_challenge)
             await asyncio.sleep(0.5)
             await send_frame(conn, hdr(1, STATUS_LOGON_FAILURE, msg_id, session_id, credits) + error_body())
         elif cmd == 2:                                          # LOGOFF
@@ -129,8 +144,26 @@ async def smb(conn: Conn):
             await send_frame(conn, hdr(cmd, STATUS_ACCESS_DENIED, msg_id, session_id) + error_body())
 
 
-def _store_hash(ctx, line: str):
+def _store_hash(ctx, auth: dict, server_challenge: bytes):
+    """Append a NetNTLMv2 line, if it is new and the file is under its cap. User and domain are
+    attacker text: control characters are escaped so a newline cannot forge extra lines."""
+    global _store_full_warned
+    auth = {**auth, "user": clean(auth.get("user"), 256), "domain": clean(auth.get("domain"), 256)}
+    key = (auth["user"], auth["domain"], server_challenge)
+    if key in _stored:
+        return
     path = os.path.join(ctx.cfg.state_dir, "ntlm_hashes.txt")
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        size = 0
+    if size >= NTLM_STORE_MAX:
+        if not _store_full_warned:
+            _store_full_warned = True
+            log.warning("%s has reached %d bytes; further NTLM hashes are not stored", path, NTLM_STORE_MAX)
+        return
+    line = ntlm.hashcat_line(auth, server_challenge)
     fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
     with os.fdopen(fd, "a") as fh:
         fh.write(line + "\n")
+    _stored.add(key)

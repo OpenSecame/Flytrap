@@ -10,7 +10,7 @@ import asyncio
 import re
 
 from . import ntlm
-from .base import Conn
+from .base import HANDSHAKE_TIMEOUT, Conn
 from .smb import names_for
 
 PROTOCOL_RDP, PROTOCOL_SSL, PROTOCOL_HYBRID = 0, 1, 2
@@ -84,7 +84,8 @@ async def rdp(conn: Conn):
     await conn.write(cc(b"\x02\x1f\x08\x00" + selected.to_bytes(4, "little")))
     if ctx.tls is None:
         return
-    await conn.writer.start_tls(ctx.tls)
+    # a stalled handshake must not hold the connection slot for the full CONN_TIMEOUT
+    await asyncio.wait_for(conn.writer.start_tls(ctx.tls), HANDSHAKE_TIMEOUT)
     if selected == PROTOCOL_SSL:
         data = await asyncio.wait_for(conn.reader.read(4096), 20)
         conn.emit("data", note=f"RDP TLS session, {len(data)} bytes of MCS data")

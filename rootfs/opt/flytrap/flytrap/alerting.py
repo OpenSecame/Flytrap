@@ -51,11 +51,14 @@ class Incident:
     new_since_sent: int = 0
     last_sent: float = 0.0
     urgent_since: float = 0.0     # first login/exploit attempt since the last email (0 = none)
+    tcp_session: bool = False     # a completed TCP exchange: the source address cannot be forged
 
     def add(self, ev: Event, cfg):
         self.last = ev.ts
         self.event_count += 1
         self.kinds[ev.kind] = self.kinds.get(ev.kind, 0) + 1
+        if ev.proto == "tcp" and ev.kind not in ("syn", "outbound_blocked"):
+            self.tcp_session = True   # accepted connection: the handshake proves the address
         if self.sent:
             self.new_since_sent += 1
             if not self.urgent_since and (ev.kind == "login" or (
@@ -155,10 +158,36 @@ class Aggregator:
         self.incidents: dict[str, Incident] = {}
         self.sent_times: list[float] = []
         self.deferred_notice = 0
+        self.dropped_sources = 0      # new sources turned away while the incident table was full
+        self._dropped_logged = 0.0
+
+    def _make_room(self, ev: Event) -> bool:
+        """The table is full (a flood, probably from spoofed addresses). Evict the stalest incident
+        that has not been emailed and holds no login or exploit. A newcomer that is itself only a
+        scan is turned away if nothing can go; a login or exploit always gets in, so a flood
+        cannot hide a real attack."""
+        victim = None
+        for src, inc in self.incidents.items():
+            if inc.sent or self._urgent(inc):
+                continue
+            if victim is None or inc.last < self.incidents[victim].last:
+                victim = src
+        if victim is not None:
+            del self.incidents[victim]
+            self.dropped_sources += 1
+            return True
+        return ev.kind in ("login", "exploit")
+
+    @staticmethod
+    def _urgent(inc: Incident) -> bool:
+        return bool(inc.creds or inc.exploits or inc.kinds.get("login") or inc.kinds.get("exploit"))
 
     def add(self, ev: Event):
         inc = self.incidents.get(ev.src_ip)
         if inc is None:
+            if len(self.incidents) >= self.cfg.max_open_incidents and not self._make_room(ev):
+                self.dropped_sources += 1
+                return
             inc = self.incidents[ev.src_ip] = Incident(src=ev.src_ip, first=ev.ts, last=ev.ts)
         if inc.event_count >= MAX_EVENTS and ev.kind in ("syn", "udp", "connect"):
             inc.last = ev.ts
@@ -172,21 +201,34 @@ class Aggregator:
             self.on_scan(inc, ev)
 
     def _budget_ok(self, now: float) -> bool:
-        self.sent_times = [t for t in self.sent_times if now - t < 3600]
-        return len(self.sent_times) < self.cfg.max_emails_per_hour
+        self.sent_times = [t for t in self.sent_times if now - t < 86400]
+        hour = sum(1 for t in self.sent_times if now - t < 3600)
+        if hour >= self.cfg.max_emails_per_hour:
+            return False
+        return not self.cfg.max_emails_per_day or len(self.sent_times) < self.cfg.max_emails_per_day
 
-    async def tick(self, now: float | None = None):
+    async def tick(self, now: float | None = None, flush: bool = False):
+        """flush=True (shutdown): treat every open incident as due, but keep the caps, so a restart
+        after a flood cannot send the whole backlog at once."""
         now = now or time.time()
-        for src in list(self.incidents):
-            inc = self.incidents[src]
+        if self.dropped_sources and now - self._dropped_logged > 300:
+            log.warning("incident table full (%d sources): %d new scan-only sources not tracked",
+                        len(self.incidents), self.dropped_sources)
+            self._dropped_logged = now
+        # logins and exploits first, so a pile of scan-only incidents cannot delay a real attack
+        order = sorted(self.incidents, key=lambda k: (not self._urgent(self.incidents[k]), self.incidents[k].first))
+        for src in order:
+            inc = self.incidents.get(src)
+            if inc is None:
+                continue
             if not inc.sent:
-                due = (now - inc.last >= self.cfg.quiet_seconds) or (now - inc.first >= self.cfg.max_hold_seconds)
+                due = flush or (now - inc.last >= self.cfg.quiet_seconds) or (now - inc.first >= self.cfg.max_hold_seconds)
                 if not due:
                     continue
                 if not self._budget_ok(now):
                     self.deferred_notice += 1
                     continue
-                await self._send(inc, followup=False)
+                await self._send(inc, followup=False, now=now)
                 inc.sent = True
                 inc.sent_count = 1
                 inc.new_since_sent = 0
@@ -197,11 +239,11 @@ class Aggregator:
                 # credentials or an exploit during cooldown: tell someone now, not in an hour
                 if now - inc.last_sent < self.cfg.login_followup_seconds:
                     continue
-                if now - inc.last < self.cfg.quiet_seconds and now - inc.urgent_since < self.cfg.max_hold_seconds:
+                if not flush and now - inc.last < self.cfg.quiet_seconds and now - inc.urgent_since < self.cfg.max_hold_seconds:
                     continue
                 if not self._budget_ok(now):
                     continue
-                await self._send(inc, followup=True)
+                await self._send(inc, followup=True, now=now)
                 inc.sent_count += 1
                 inc.new_since_sent = 0
                 inc.urgent_since = 0.0
@@ -211,19 +253,19 @@ class Aggregator:
                 if inc.new_since_sent == 0:
                     del self.incidents[src]
                     continue
-                if now - inc.last < self.cfg.quiet_seconds and now - inc.cooldown_until < self.cfg.max_hold_seconds:
+                if not flush and now - inc.last < self.cfg.quiet_seconds and now - inc.cooldown_until < self.cfg.max_hold_seconds:
                     continue
                 if not self._budget_ok(now):
                     continue
-                await self._send(inc, followup=True)
+                await self._send(inc, followup=True, now=now)
                 inc.sent_count += 1
                 inc.new_since_sent = 0
                 inc.urgent_since = 0.0
                 inc.last_sent = now
                 inc.cooldown_until = now + self.cfg.cooldown_seconds
 
-    async def _send(self, inc: Incident, followup: bool):
-        self.sent_times.append(time.time())
+    async def _send(self, inc: Incident, followup: bool, now: float | None = None):
+        self.sent_times.append(now or time.time())   # same clock as _budget_ok, or the cap drifts
         rdns = await reverse_dns(inc.src)
         subject, text, html_body, summary = render(inc, self.full_cfg, self.is_decoy, rdns, followup,
                                                    self.deferred_notice)
@@ -437,8 +479,11 @@ def render(inc: Incident, cfg, is_decoy, rdns: str, followup: bool, deferred: in
                  "you know why.")
     if followup:
         verdict_t = f"Activity continued after the first alert (follow-up #{inc.sent_count}). " + verdict_t
+    if not inc.tcp_session and inc.src != EGRESS_SRC:
+        verdict_t += (" Everything from this source was UDP or bare SYN packets, which can carry a forged "
+                      "address: check firewall or switch logs before acting on the address.")
     if deferred:
-        verdict_t += f" ({deferred} other alerts are waiting on the {a.max_emails_per_hour}/hour cap.)"
+        verdict_t += f" ({deferred} other alerts are waiting on the email cap.)"
 
     def pw(p):
         return p if a.show_passwords else ("*" * len(p) if p else "")
