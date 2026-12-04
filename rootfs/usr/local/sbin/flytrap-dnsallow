@@ -1,26 +1,60 @@
 #!/bin/sh
-# Resolve the few hostnames the appliance may reach (mail provider API, Debian mirrors), add their
-# addresses to the nftables allow sets for six hours, and publish each set's current members in
+# Resolve the few hostnames the appliance may reach (mail provider API, Debian mirrors), allow their
+# addresses in the nftables sets for six hours, and publish each set's usable members in
 # /run/flytrap/allow/<set>. The mailer connects only to published addresses, so a CDN that hands
 # out a different IP on every lookup can never race the firewall.
-[ -r /etc/flytrap/allow-hosts ] || exit 0
-mkdir -p /run/flytrap/allow
-chmod 755 /run/flytrap /run/flytrap/allow
+ETC=${FLYTRAP_ETC:-/etc/flytrap}
+RUN=${FLYTRAP_RUN:-/run/flytrap}
+[ -r "$ETC/allow-hosts" ] || exit 0
+mkdir -p "$RUN/allow"
+chmod 755 "$RUN" "$RUN/allow"
+# Publish only members with at least this long left, so an address cannot expire between this run
+# and the next (every 10 minutes) while the mailer still has it on its list.
+MIN_LEFT=${FLYTRAP_ALLOW_MIN_LEFT:-1800}
+
+# "elements = { 192.0.2.1 timeout 6h expires 5h59m56s4ms, ... }" -> "192.0.2.1 21596" per member
+members() {
+    nft list set inet flytrap "$1" 2>/dev/null | tr ',{}' '\n\n\n' | awk '
+        /^[ \t]*[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/ {
+            left = -1
+            for (i = 2; i <= NF; i++) if ($i == "expires") {
+                d = $(i + 1); left = 0
+                while (match(d, /^[0-9]+(ms|d|h|m|s)/)) {
+                    tok = substr(d, 1, RLENGTH); d = substr(d, RLENGTH + 1)
+                    n = tok + 0; u = tok; sub(/^[0-9]+/, "", u)
+                    if (u == "d") left += n * 86400; else if (u == "h") left += n * 3600
+                    else if (u == "m") left += n * 60; else if (u == "s") left += n
+                }
+            }
+            print $1, left
+        }'
+}
+
 sets=""
 while read -r set host; do
     [ -n "$host" ] || continue
     sets="$sets $set"
     # several lookups: round-robin and CDN answers vary from query to query
+    ips=""
     for i in 1 2 3; do
-        for ip in $(getent ahostsv4 "$host" | awk '{print $1}' | sort -u); do
-            nft add element inet flytrap "$set" "{ $ip timeout 6h }" 2>/dev/null || true
-        done
+        ips="$ips $(getent ahostsv4 "$host" | awk '{print $1}')"
     done
-done < /etc/flytrap/allow-hosts
+    # Re-adding an existing member does not reset its timeout, so an address DNS still returns
+    # would lapse six hours after it was first seen. add, delete, add in one nft transaction
+    # restarts the clock without the address ever leaving the set.
+    for ip in $(echo "$ips" | tr ' ' '\n' | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}$' | sort -u); do
+        printf 'add element inet flytrap %s { %s timeout 6h }\ndelete element inet flytrap %s { %s }\nadd element inet flytrap %s { %s timeout 6h }\n' \
+            "$set" "$ip" "$set" "$ip" "$set" "$ip" | nft -f - 2>/dev/null || true
+    done
+done < "$ETC/allow-hosts"
+
 for set in $(echo "$sets" | tr ' ' '\n' | sort -u); do
-    nft list set inet flytrap "$set" 2>/dev/null \
-        | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | sort -u > "/run/flytrap/allow/$set.tmp" \
-        && mv "/run/flytrap/allow/$set.tmp" "/run/flytrap/allow/$set"
-    chmod 644 "/run/flytrap/allow/$set" 2>/dev/null || true
+    all=$(members "$set")
+    usable=$(echo "$all" | awk -v min="$MIN_LEFT" 'NF == 2 && ($2 < 0 || $2 >= min) {print $1}' | sort -u)
+    # nothing has long left (DNS failing for hours): publish what is still allowed rather than nothing
+    [ -n "$usable" ] || usable=$(echo "$all" | awk 'NF == 2 && $2 != 0 {print $1}' | sort -u)
+    printf '%s\n' "$usable" | grep -v '^$' > "$RUN/allow/$set.tmp"
+    mv "$RUN/allow/$set.tmp" "$RUN/allow/$set"
+    chmod 644 "$RUN/allow/$set" 2>/dev/null || true
 done
 exit 0
