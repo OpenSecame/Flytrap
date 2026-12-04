@@ -56,6 +56,26 @@ def write(path: str, content: str, mode: int = 0o644):
     os.replace(tmp, path)
 
 
+MAC_RE = re.compile(r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$")
+IFNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,15}$")
+HOSTNAME_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9-]{0,62})$")
+
+
+def valid_ips(items, networks: bool = False) -> list[str]:
+    """Only well-formed IPv4 addresses (or networks) reach the nftables sets, so a config value can
+    never smuggle nftables syntax in."""
+    out = []
+    for item in items or []:
+        try:
+            text = str(item).strip()
+            v = ipaddress.ip_network(text, strict=False) if networks else ipaddress.ip_address(text)
+        except ValueError:
+            continue
+        if v.version == 4:
+            out.append(str(v))
+    return out
+
+
 def csv(value: str) -> list[str]:
     return [x.strip() for x in re.split(r"[,\s]+", value or "") if x.strip()]
 
@@ -351,7 +371,7 @@ def resolve_devices(cfg: dict, nics=None, pins=None) -> dict:
         elif parent.startswith("nic") and parent[3:].isdigit():
             dev = None                # more nicN than adapters
         else:
-            dev = parent  # literal device name
+            dev = parent if IFNAME_RE.match(parent) else None   # literal device name
         if dev:
             devices[lname] = f"{dev}.{vlan}" if vlan else dev
     return devices
@@ -392,7 +412,7 @@ def render_networkd(cfg: dict, devices: dict) -> dict[str, str]:
         if vlan:
             par["vlans"].append(dev)
             netdev = f"[NetDev]\nName={dev}\nKind=vlan\n"
-            if e.get("mac"):
+            if MAC_RE.match(e.get("mac") or ""):
                 netdev += f"MACAddress={e['mac']}\n"
             netdev += f"\n[VLAN]\nId={vlan}\n"
             files[f"10-hp-{dev}.netdev"] = netdev
@@ -407,7 +427,7 @@ def render_networkd(cfg: dict, devices: dict) -> dict[str, str]:
             par["body"] = body
     for parent, par in parents.items():
         txt = f"[Match]\nName={parent}\n\n"
-        if par["untagged"] and par["untagged"].get("mac"):
+        if par["untagged"] and MAC_RE.match(par["untagged"].get("mac") or ""):
             txt += f"[Link]\nMACAddress={par['untagged']['mac']}\n\n"
         if par.get("body"):
             body = par["body"]
@@ -424,17 +444,23 @@ def render_networkd(cfg: dict, devices: dict) -> dict[str, str]:
 def network_body(e: dict, dev: str, is_mgmt: bool, table: int, hostname: str) -> str:
     lines = ["[Network]", "LinkLocalAddressing=no", "IPv6AcceptRA=no", "LLMNR=no", "MulticastDNS=no"]
     addr = (e.get("address") or "dhcp").strip()
-    gw = (e.get("gateway") or "").strip()
+    # everything written below is a parsed address or a checked name: a newline in a config value
+    # must not be able to add networkd settings
+    gw = valid_ips([e.get("gateway") or ""])
+    gw = gw[0] if gw else ""
     extra = []
     if addr == "dhcp":
         lines.append("DHCP=ipv4")
-        extra += ["", "[DHCPv4]", "UseDNS=no", "UseNTP=no", "UseHostname=no", f"Hostname={e.get('hostname') or hostname}"]
+        name = e.get("hostname") or hostname
+        extra += ["", "[DHCPv4]", "UseDNS=no", "UseNTP=no", "UseHostname=no"]
+        if HOSTNAME_RE.match(name or ""):
+            extra.append(f"Hostname={name}")
         if not is_mgmt:
             extra += [f"RouteTable={table}", "", "[RoutingPolicyRule]", f"OutgoingInterface={dev}",
                       f"Table={table}", f"Priority={table}"]
     else:
         iface = ipaddress.ip_interface(addr)
-        lines.append(f"Address={addr}")
+        lines.append(f"Address={iface.with_prefixlen}")
         if gw and is_mgmt:
             extra += ["", "[Route]", f"Gateway={gw}"]
         elif not is_mgmt:
@@ -456,7 +482,7 @@ def render_nftables(cfg: dict, devices: dict) -> str:
     port = int(mgmt.get("ssh_port", 22222))
 
     def ipset(name, items, flags=""):
-        ips = [i for i in items if i]
+        ips = valid_ips(items, networks=bool(flags))
         el = f" elements = {{ {', '.join(ips)} }};" if ips else ""
         fl = f" flags {flags};" if flags else ""
         return f"\tset {name} {{ type ipv4_addr;{fl}{el} }}\n"
@@ -484,7 +510,8 @@ def render_nftables(cfg: dict, devices: dict) -> str:
         "\t\tiif \"lo\" accept\n\t\tmeta nfproto ipv6 drop\n"
         f"\t\ttcp dport {port} jump admin_ssh\n\t}}\n\n"
         "\tchain admin_ssh {\n"
-        + (f"\t\tiifname != \"{mgmt_dev}\" drop\n" if mgmt_dev else "")
+        # no management adapter found: fail closed instead of leaving out the interface check
+        + (f"\t\tiifname != \"{mgmt_dev}\" drop\n" if mgmt_dev and IFNAME_RE.match(mgmt_dev) else "\t\tdrop\n")
         + "\t\tip saddr @admin4 accept\n\t\tdrop\n\t}\n\n"
         "\tchain output {\n\t\ttype filter hook output priority filter; policy drop;\n"
         "\t\toif \"lo\" accept\n\t\tmeta nfproto ipv6 drop\n"
@@ -585,7 +612,22 @@ def validate(cfg: dict, devices: dict, key_present: bool) -> list[str]:
                     problems.append(f"{i['name']}: gateway {gw} is outside {net}, so it is unreachable")
             except ValueError:
                 problems.append(f"{i['name']}: bad gateway {gw!r}")
+    for i in cfg.get("interface", []):
+        if i.get("mac") and not MAC_RE.match(i["mac"]):
+            problems.append(f"{i['name']}: mac {i['mac']!r} is not aa:bb:cc:dd:ee:ff, ignored")
+        if i.get("match_mac") and not MAC_RE.match(i["match_mac"]):
+            problems.append(f"{i['name']}: match_mac {i['match_mac']!r} is not aa:bb:cc:dd:ee:ff")
     mgmt = cfg.get("management", {})
+    mgmt_name = mgmt.get("interface", "nic1")
+    if mgmt_name not in devices:
+        problems.append(f"management interface {mgmt_name} has no network adapter: admin SSH is closed")
+    bad = [x for x in mgmt.get("admin_ips", []) if not valid_ips([x], networks=True)]
+    if bad:
+        problems.append(f"management.admin_ips: ignored {', '.join(map(str, bad))} (not IPv4)")
+    for key in ("dns_servers", "ntp_servers"):
+        bad = [x for x in cfg.get("appliance", {}).get(key, []) if not valid_ips([x])]
+        if bad:
+            problems.append(f"appliance.{key}: ignored {', '.join(map(str, bad))} (not IPv4 addresses)")
     if not mgmt.get("admin_ips"):
         problems.append("management.admin_ips is empty: admin SSH is closed to everyone")
     if not mgmt.get("ssh_authorized_keys"):
@@ -652,9 +694,12 @@ def apply(boot: bool = False, nics=None) -> int:
 
     app = cfg.get("appliance", {})
     host = app.get("hostname", "flytrap")
+    if not HOSTNAME_RE.match(str(host)):
+        problems.append(f"appliance.hostname {host!r} is not a valid host name: using 'flytrap'")
+        host = "flytrap"
     write(p("etc/hostname"), host + "\n")
     write(p("etc/hosts"), f"127.0.0.1\tlocalhost\n127.0.1.1\t{host}\n")
-    dns = app.get("dns_servers", [])
+    dns = valid_ips(app.get("dns_servers", []))
     write(p("etc/resolv.conf"), "".join(f"nameserver {d}\n" for d in dns) + "options timeout:2 attempts:2\n")
     ntp = " ".join(app.get("ntp_servers", []))
     write(p("etc/systemd/timesyncd.conf.d/flytrap.conf"), f"[Time]\nNTP={ntp}\nFallbackNTP=\n")

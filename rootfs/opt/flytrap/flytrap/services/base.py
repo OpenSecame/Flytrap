@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import socket
+import time
 from collections import defaultdict
 from dataclasses import dataclass
 
@@ -15,9 +16,26 @@ SO_BINDTODEVICE = getattr(socket, "SO_BINDTODEVICE", 25)
 MAX_PER_SOURCE = 10
 MAX_TOTAL = 300
 CONN_TIMEOUT = 120
+HANDSHAKE_TIMEOUT = 15
+ERROR_LOG_INTERVAL = 60   # seconds between handler-failure log lines for one source
 
 _active_total = 0
 _active_src: dict[str, int] = defaultdict(int)
+_last_error_log: dict[str, float] = {}
+
+
+def log_handler_error(svc: str, port, src: str, exc: BaseException):
+    """One line per source per minute: input that trips a decoy bug is attacker-controlled, so a
+    traceback per connection would let anyone flood the journal (and drown real messages)."""
+    now = time.monotonic()
+    if now - _last_error_log.get(src, -ERROR_LOG_INTERVAL) < ERROR_LOG_INTERVAL:
+        return
+    if len(_last_error_log) > 4096:   # many sources: forget the stale ones so the dict stays bounded
+        for k in [k for k, t in _last_error_log.items() if now - t >= ERROR_LOG_INTERVAL]:
+            del _last_error_log[k]
+    _last_error_log[src] = now
+    log.warning("handler %s:%s failed for %s: %s: %s", svc, port, src, exc.__class__.__name__,
+                str(exc)[:200].encode("unicode_escape").decode("ascii"))
 
 
 @dataclass
@@ -98,6 +116,9 @@ async def serve_tcp(ctx: Ctx, handler, ssl_ctx=None):
     sock = make_listen_socket(ctx.iface.device, port)
 
     async def on_conn(reader, writer):
+        # The listener is plain TCP even for TLS services: if asyncio did the handshake, the
+        # connection would only reach this point (and the limits) once it finished, so a flood of
+        # half-done handshakes was never counted. Counting first, then upgrading, closes that gap.
         global _active_total
         conn = Conn(ctx, reader, writer)
         if _active_total >= MAX_TOTAL or _active_src[conn.src_ip] >= MAX_PER_SOURCE:
@@ -107,12 +128,15 @@ async def serve_tcp(ctx: Ctx, handler, ssl_ctx=None):
         _active_total += 1
         _active_src[conn.src_ip] += 1
         try:
+            if ssl_ctx is not None:
+                # no connect event until the handshake succeeds, as when asyncio did the handshake
+                await asyncio.wait_for(writer.start_tls(ssl_ctx), HANDSHAKE_TIMEOUT)
             conn.emit("connect")
             await asyncio.wait_for(handler(conn), CONN_TIMEOUT)
         except (asyncio.TimeoutError, ConnectionError, OSError, asyncio.IncompleteReadError):
-            pass
-        except Exception:  # a decoy bug must never take the daemon down
-            log.exception("handler %s:%s failed", ctx.svc["type"], port)
+            pass   # ssl.SSLError is an OSError, so a failed handshake ends up here too
+        except Exception as exc:  # a decoy bug must never take the daemon down
+            log_handler_error(ctx.svc["type"], port, conn.src_ip, exc)
         finally:
             _active_total -= 1
             _active_src[conn.src_ip] -= 1
@@ -123,7 +147,6 @@ async def serve_tcp(ctx: Ctx, handler, ssl_ctx=None):
             except Exception:
                 pass
 
-    server = await asyncio.start_server(on_conn, sock=sock, ssl=ssl_ctx,
-                                        ssl_handshake_timeout=15 if ssl_ctx else None)
+    server = await asyncio.start_server(on_conn, sock=sock)
     log.info("listening %s/tcp on %s (%s %s)", port, ctx.iface.device or "*", ctx.persona_name, ctx.svc["type"])
     return server

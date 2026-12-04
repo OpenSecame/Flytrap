@@ -51,7 +51,7 @@ Needs Linux or WSL2 with `/dev/kvm`, and internet access for the Debian netinst 
 sudo build/setup-wsl.sh        # Packer, QEMU, ISO tools; add --test for nmap, Trivy, Lynis and friends
 sudo usermod -aG kvm $USER     # then log out/in
 
-build/build.sh 1.2.3           # about 20 minutes; writes dist/Flytrap-1.2.3.ova (+ .sha256)
+build/build.sh 1.2.4           # about 20 minutes; writes dist/Flytrap-1.2.4.ova (+ .sha256)
 python3 -m unittest discover -s tests -v
 ```
 
@@ -104,7 +104,7 @@ build/make-hyperv.sh my-flytrap.toml [mail.key]   # writes dist/Flytrap-<ver>.vh
 
 ```powershell
 # elevated PowerShell on the Hyper-V host
-.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.2.3.vhdx -ConfigIso .\my-flytrap.iso
+.\build\hyperv\New-FlytrapLabVM.ps1 -Vhdx .\dist\Flytrap-1.2.4.vhdx -ConfigIso .\my-flytrap.iso
 ```
 
 The script copies the disk, so `dist/` stays clean for the next VM. On the Default Switch, use
@@ -485,8 +485,14 @@ trigger alerts, and a decoy that has to be whitelisted for monitoring has been d
 - **Logins don't wait:** a login or exploit attempt during the cooldown is sent as a follow-up
   once the source is quiet again, no sooner than `login_followup_seconds` (300) after the last
   email. A brute force therefore produces at most one email per source every 5 minutes.
-- **Global cap:** `max_emails_per_hour` (30). Incidents over the cap wait their turn rather than
-  being dropped.
+- **Global caps:** `max_emails_per_hour` (30) and `max_emails_per_day` (200). Incidents over a
+  cap wait their turn rather than being dropped, and logins and exploits go first. Shutdown sends
+  what is due but keeps the caps.
+- **Floods:** at most `max_open_incidents` (5000) sources are tracked at once. When the table is
+  full, the stalest scan-only incident that has not been emailed makes room; a login or exploit
+  always gets in.
+- **Forged addresses:** an incident made only of UDP or bare SYN packets says so in the email,
+  because those can carry a spoofed source. A completed TCP connection proves the address.
 - **Port scan:** `portscan_ports` (4) distinct ports within `portscan_window` (60 s). A raw
   socket also sees probes to closed ports, so SYN, NULL, FIN and Xmas scans all count.
 - **Outbound:** packets the appliance itself tries to send and the firewall blocks alert as
@@ -494,8 +500,11 @@ trigger alerts, and a decoy that has to be whitelisted for monitoring has been d
 - **Delivery failures:** if the mail API is unreachable, messages spool to
   `/var/lib/flytrap/outbox` and are retried every minute.
 - **Syslog:** RFC 5424 with a JSON body. Each event is one line, budgeted at 60 lines per
-  source per minute, plus one `incident_summary` line per email.
-- **Local log:** `/var/log/flytrap/events.jsonl`, kept for 90 days.
+  source per minute (300 for logins and exploits), plus one `incident_summary` line per email.
+  TCP syslog goes through a bounded queue, so a dead collector never stalls the decoys.
+- **Local log:** `/var/log/flytrap/events.jsonl`, kept for 90 days and rotated early at 200 MB.
+  Past 256 MB, or with under 512 MB free, only logins and exploits are written; under 128 MB
+  free, nothing is.
 
 Captured passwords may be real ones, typed by mistake. Protect the alert mailbox and the syslog
 store accordingly.
@@ -508,10 +517,16 @@ store accordingly.
 - A strict systemd sandbox applies: read-only OS, no home directory, no new privileges, a
   syscall filter and a 512 MB memory cap.
 - Each listener is bound to its own interface.
+- Connection limits per source and in total are counted before any TLS handshake.
+- SNMP replies are capped at four times the request (300 to 1400 bytes) and rate limited per
+  source and overall, so a decoy cannot be used to amplify traffic at a spoofed victim.
 
 **Admin SSH.**
 - OpenSSH on port `22222`, user `ftadmin`, key only, with no forwarding, tunnels or agent.
-- nftables allows it only from `admin_ips`, and only on the management interface.
+- nftables allows it only from `admin_ips`, and only on the management interface. If the
+  management adapter cannot be found, admin SSH is closed rather than open on every interface.
+- Config values reach nftables and systemd-networkd only as parsed addresses, MACs and host
+  names, so a stray character in a setting cannot add rules.
 - The root and `ftadmin` passwords are locked.
 
 **Egress allow-list** (nftables, default drop):
@@ -566,8 +581,8 @@ fails.
 **Over SSH.**
 1. Download both files from the release page.
 2. Copy them to the appliance over admin SSH:
-   `scp -P 22222 flytrap-update-1.2.3.tar.gz* ftadmin@<ip>:`
-3. Run `sudo flytrap-upgrade flytrap-update-1.2.3.tar.gz`.
+   `scp -P 22222 flytrap-update-1.2.4.tar.gz* ftadmin@<ip>:`
+3. Run `sudo flytrap-upgrade flytrap-update-1.2.4.tar.gz`.
 
 The upgrader:
 - checks the signature against the release key the appliance shipped with
@@ -598,8 +613,8 @@ sudo mount -o ro /dev/sr0 /mnt && sudo sh /mnt/install.sh; sudo umount /mnt
 Or, with the bundle copied over by SCP, run the upgrader that is inside it:
 
 ```
-tar -xzf flytrap-update-1.2.3.tar.gz flytrap-update/upgrade.py
-sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.2.3.tar.gz
+tar -xzf flytrap-update-1.2.4.tar.gz flytrap-update/upgrade.py
+sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.2.4.tar.gz
 ```
 
 After that the appliance holds the release key and later upgrades are checked by signature.

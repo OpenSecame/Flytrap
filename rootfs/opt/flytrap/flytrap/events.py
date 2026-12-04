@@ -52,7 +52,17 @@ def clean(value, limit: int = 200) -> str:
 
 
 class Hub:
-    LOG_BUDGET_PER_MIN = 60   # per source: JSONL/syslog lines beyond this are counted, not written
+    # Per source and minute, JSONL/syslog lines beyond these are counted, not written. Every kind is
+    # budgeted: one host spraying SNMP or fake logins must not be able to fill the disk.
+    LOG_BUDGET_PER_MIN = 60          # scans, connects, probes, SNMP
+    LOG_BUDGET_CRITICAL_PER_MIN = 300  # logins and exploit attempts: keep plenty, but not unlimited
+    CRITICAL_KINDS = ("login", "exploit")
+    # Whole-log guards, checked every few seconds: past MAX_LOG_BYTES (until logrotate takes the file)
+    # or below MIN_FREE_BYTES on the log filesystem only logins and exploits are written, and below
+    # HARD_FREE_BYTES nothing is, so journald, apt and the mail spool keep working.
+    MAX_LOG_BYTES = 256 * 1024 * 1024
+    MIN_FREE_BYTES = 512 * 1024 * 1024
+    HARD_FREE_BYTES = 128 * 1024 * 1024
 
     def __init__(self, cfg, aggregator, syslog_sender=None):
         self.cfg = cfg
@@ -67,8 +77,11 @@ class Hub:
         for i in cfg.interfaces:
             if i.ip:
                 self.addr_map[i.ip] = i
-        self._budget = defaultdict(lambda: [0.0, 0])  # src -> [window_start, count]
+        self._budget = defaultdict(lambda: [0.0, 0, 0])  # src -> [window_start, count, critical]
         self.suppressed = defaultdict(int)
+        self._last_prune = time.time()
+        self._disk_checked = 0.0
+        self._disk_state = "ok"           # ok | critical-only | full
         os.makedirs(cfg.log_dir, exist_ok=True)
         self._jsonl = open(os.path.join(cfg.log_dir, "events.jsonl"), "a", encoding="utf-8", buffering=1)
 
@@ -117,6 +130,8 @@ class Hub:
             ev.iface = ev.iface or (iface.label or iface.name)
         ev.username = None if ev.username is None else clean(ev.username, 128)
         ev.password = None if ev.password is None else clean(ev.password, 128)
+        if isinstance(ev.detail.get("oids"), list):
+            ev.detail["oids"] = [clean(o, 64) for o in ev.detail["oids"][:10]]   # OIDs can be kilobytes
 
         white = self.is_whitelisted(ev.src_ip, ev)
         if white:
@@ -128,12 +143,19 @@ class Hub:
 
     def _record(self, ev: Event):
         now = time.time()
+        self._prune(now)
         b = self._budget[ev.src_ip]
         if now - b[0] > 60:
-            b[0], b[1] = now, 0
-        b[1] += 1
-        # credentials and SNMP are always written; raw SYN/UDP noise is budgeted
-        if b[1] > self.LOG_BUDGET_PER_MIN and ev.kind in ("syn", "udp", "connect", "data", "http"):
+            b[0], b[1], b[2] = now, 0, 0
+        critical = ev.kind in self.CRITICAL_KINDS
+        if critical:
+            b[2] += 1
+            over = b[2] > self.LOG_BUDGET_CRITICAL_PER_MIN
+        else:
+            b[1] += 1
+            over = b[1] > self.LOG_BUDGET_PER_MIN
+        state = self._disk(now)
+        if over or state == "full" or (state == "critical-only" and not critical):
             self.suppressed[ev.src_ip] += 1
             return
         line = ev.to_json()
@@ -145,6 +167,38 @@ class Hub:
             self.syslog.send(line, severity=4 if ev.kind in ("syn", "udp", "connect") else 2)
         log.info("%s %s:%s -> %s:%s/%s %s %s", ev.kind, ev.src_ip, ev.src_port, ev.dst_ip,
                  ev.dst_port, ev.proto, ev.service, ev.username or "")
+
+    def _prune(self, now: float):
+        """Forget per-source budgets once their minute is over: a flood of spoofed sources would
+        otherwise grow these dicts until the service ran out of memory."""
+        if now - self._last_prune < 60:
+            return
+        self._last_prune = now
+        for src in [k for k, v in self._budget.items() if now - v[0] > 120]:
+            del self._budget[src]
+        if len(self.suppressed) > 10000:
+            self.suppressed.clear()
+
+    def _disk(self, now: float) -> str:
+        if now - self._disk_checked < 5:
+            return self._disk_state
+        self._disk_checked = now
+        state = "ok"
+        try:
+            st = os.statvfs(self.cfg.log_dir)
+            free = st.f_bavail * st.f_frsize
+            size = os.fstat(self._jsonl.fileno()).st_size
+            if free < self.HARD_FREE_BYTES:
+                state = "full"
+            elif free < self.MIN_FREE_BYTES or size > self.MAX_LOG_BYTES:
+                state = "critical-only"
+        except (OSError, ValueError):
+            pass
+        if state != self._disk_state:
+            log.warning("event log: %s -> %s (only %s written now)", self._disk_state, state,
+                        {"ok": "everything", "critical-only": "logins and exploits", "full": "nothing"}[state])
+            self._disk_state = state
+        return state
 
     def record_summary(self, summary: dict):
         """Called by the aggregator when it closes an incident window."""

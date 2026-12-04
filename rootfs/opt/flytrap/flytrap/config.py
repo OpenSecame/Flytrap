@@ -51,6 +51,8 @@ class Alerts:
     cooldown_seconds: int = 3600
     login_followup_seconds: int = 300   # a login during cooldown is emailed this soon at the earliest
     max_emails_per_hour: int = 30
+    max_emails_per_day: int = 200      # second cap, so a long flood cannot exhaust a mail API quota
+    max_open_incidents: int = 5000     # sources tracked at once; scan-only ones are dropped first
     portscan_ports: int = 4
     portscan_window: int = 60
     alert_on_outbound_block: bool = True

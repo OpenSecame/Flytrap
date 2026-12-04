@@ -44,6 +44,8 @@ SystemCallFilter=@system-service
 UMask=0077
 MemoryMax=512M
 TasksMax=256
+# a socket flood fails new accepts, not the whole process
+LimitNOFILE=65536
 
 [Install]
 WantedBy=multi-user.target
