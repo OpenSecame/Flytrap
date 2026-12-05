@@ -300,28 +300,8 @@ class HandlerErrorLogTests(unittest.TestCase):
 
 
 class TlsHandshakeTests(unittest.TestCase):
-    """1.2.4: TLS listeners count a connection first, then call start_tls. The ClientHello must
-    not be read as plain text in between, or the handshake hangs until it times out."""
-
-    def test_listener_reads_nothing_before_tls(self):
-        calls = []
-
-        class T:
-            def pause_reading(self):
-                calls.append("pause")
-
-            def get_extra_info(self, name, default=None):
-                return default
-
-            def is_closing(self):
-                return True
-
-        async def run():
-            loop = asyncio.get_running_loop()
-            proto = base._PausedUntilTls(asyncio.StreamReader(loop=loop), lambda r, w: None, loop=loop)
-            proto.connection_made(T())
-        asyncio.run(run())
-        self.assertEqual(calls, ["pause"])
+    """1.2.4: TLS listeners count a connection first, then start TLS. The ClientHello must not
+    be read as plain text in between, or the handshake hangs until it times out."""
 
     def test_handshake_when_clienthello_arrives_first(self):
         from flytrap import certs
@@ -355,16 +335,16 @@ class TlsHandshakeTests(unittest.TestCase):
             conn.writer.write(b"decoy")
             await conn.writer.drain()
 
-        real_start_tls = asyncio.StreamWriter.start_tls
+        real_cas = asyncio.BaseEventLoop.connect_accepted_socket
 
-        async def late_start_tls(self, *a, **kw):
+        async def late_tls(self, *a, **kw):
             await asyncio.sleep(0.3)      # the ClientHello is on the wire before TLS takes over
-            return await real_start_tls(self, *a, **kw)
+            return await real_cas(self, *a, **kw)
 
         async def run():
             with mock.patch.object(base, "make_listen_socket", listen_local), \
                     mock.patch.object(base, "HANDSHAKE_TIMEOUT", 3), \
-                    mock.patch.object(asyncio.StreamWriter, "start_tls", late_start_tls):
+                    mock.patch.object(asyncio.BaseEventLoop, "connect_accepted_socket", late_tls):
                 server = await base.serve_tcp(Ctx(), handler, server_ctx)
                 port = server.sockets[0].getsockname()[1]
                 try:

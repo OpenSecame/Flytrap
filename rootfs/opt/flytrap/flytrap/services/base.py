@@ -111,61 +111,129 @@ def make_listen_socket(device: str, port: int, kind=socket.SOCK_STREAM) -> socke
     return s
 
 
-class _PausedUntilTls(asyncio.StreamReaderProtocol):
-    """Stream protocol for TLS listeners that reads nothing until start_tls takes over.
+class _TlsServer:
+    """What serve_tcp returns for a TLS service: enough of asyncio.Server for __main__ and the tests."""
 
-    A plain stream protocol starts reading as soon as the connection is accepted. A client that
-    sends its ClientHello at once (browsers, scanners, openssl s_client) then has it swallowed by
-    the plain-text reader before on_conn calls start_tls, the TLS layer never sees it, and the
-    handshake hangs until HANDSHAKE_TIMEOUT. Paused, the bytes wait in the kernel, and
-    loop.start_tls resumes reading once the TLS layer is in place."""
+    def __init__(self, sock, accept_task, conns):
+        self.sockets = [sock]
+        self._sock = sock
+        self._accept = accept_task
+        self._conns = conns
 
-    def connection_made(self, transport):
-        transport.pause_reading()
-        super().connection_made(transport)
+    def close(self):
+        self._accept.cancel()
+        for t in list(self._conns):
+            t.cancel()
+        try:
+            self._sock.close()
+        except OSError:
+            pass
+
+    async def wait_closed(self):
+        await asyncio.gather(self._accept, *self._conns, return_exceptions=True)
+
+
+def _reserve(src_ip) -> bool:
+    global _active_total
+    if _active_total >= MAX_TOTAL or _active_src[src_ip] >= MAX_PER_SOURCE:
+        return False
+    _active_total += 1
+    _active_src[src_ip] += 1
+    return True
+
+
+def _release(src_ip):
+    global _active_total
+    _active_total -= 1
+    _active_src[src_ip] -= 1
+    if _active_src[src_ip] <= 0:
+        _active_src.pop(src_ip, None)
 
 
 async def serve_tcp(ctx: Ctx, handler, ssl_ctx=None):
     port = ctx.svc["port"]
     sock = make_listen_socket(ctx.iface.device, port)
 
-    async def on_conn(reader, writer):
-        # The listener is plain TCP even for TLS services: if asyncio did the handshake, the
-        # connection would only reach this point (and the limits) once it finished, so a flood of
-        # half-done handshakes was never counted. Counting first, then upgrading, closes that gap.
-        global _active_total
-        conn = Conn(ctx, reader, writer)
-        if _active_total >= MAX_TOTAL or _active_src[conn.src_ip] >= MAX_PER_SOURCE:
-            conn.emit("connect", note="connection limit reached; dropped")
-            writer.close()
-            return
-        _active_total += 1
-        _active_src[conn.src_ip] += 1
+    async def run(conn):
         try:
-            if ssl_ctx is not None:
-                # no connect event until the handshake succeeds, as when asyncio did the handshake
-                await asyncio.wait_for(writer.start_tls(ssl_ctx), HANDSHAKE_TIMEOUT)
             conn.emit("connect")
             await asyncio.wait_for(handler(conn), CONN_TIMEOUT)
         except (asyncio.TimeoutError, ConnectionError, OSError, asyncio.IncompleteReadError):
-            pass   # ssl.SSLError is an OSError, so a failed handshake ends up here too
+            pass
         except Exception as exc:  # a decoy bug must never take the daemon down
             log_handler_error(ctx.svc["type"], port, conn.src_ip, exc)
         finally:
-            _active_total -= 1
-            _active_src[conn.src_ip] -= 1
-            if _active_src[conn.src_ip] <= 0:
-                _active_src.pop(conn.src_ip, None)
             try:
-                writer.close()
+                conn.writer.close()
             except Exception:
                 pass
 
+    async def on_conn(reader, writer):
+        conn = Conn(ctx, reader, writer)
+        if not _reserve(conn.src_ip):
+            conn.emit("connect", note="connection limit reached; dropped")
+            writer.close()
+            return
+        try:
+            await run(conn)
+        finally:
+            _release(conn.src_ip)
+
     if ssl_ctx is None:
         server = await asyncio.start_server(on_conn, sock=sock)
-    else:
-        loop = asyncio.get_running_loop()
-        server = await loop.create_server(
-            lambda: _PausedUntilTls(asyncio.StreamReader(limit=2 ** 16, loop=loop), on_conn, loop=loop), sock=sock)
+        log.info("listening %s/tcp on %s (%s %s)", port, ctx.iface.device or "*", ctx.persona_name, ctx.svc["type"])
+        return server
+
+    # TLS: accept the raw socket here, count it against the limits, and only then hand it to
+    # asyncio with TLS from the start. If asyncio accepted and handshook on its own, a flood of
+    # half-done handshakes would never be counted; if a plain stream accepted it and start_tls
+    # came later, the plain reader would swallow a ClientHello sent at once and the handshake
+    # would hang (pause_reading does not stop that on Python 3.11). Nothing reads the socket
+    # before the TLS layer owns it.
+    loop = asyncio.get_running_loop()
+    conns: set = set()
+
+    async def tls_conn(csock, addr):
+        src_ip = addr[0] if addr else "?"
+        if not _reserve(src_ip):
+            try:   # a plain transport only to log the drop with the usual fields; nothing is read
+                reader = asyncio.StreamReader(limit=2 ** 16, loop=loop)
+                transport, proto = await loop.connect_accepted_socket(
+                    lambda: asyncio.StreamReaderProtocol(reader, loop=loop), csock)
+                writer = asyncio.StreamWriter(transport, proto, reader, loop)
+                Conn(ctx, reader, writer).emit("connect", note="connection limit reached; dropped")
+                transport.abort()
+            except Exception:
+                csock.close()
+            return
+        try:
+            reader = asyncio.StreamReader(limit=2 ** 16, loop=loop)
+            try:
+                transport, proto = await asyncio.wait_for(loop.connect_accepted_socket(
+                    lambda: asyncio.StreamReaderProtocol(reader, loop=loop), csock,
+                    ssl=ssl_ctx, ssl_handshake_timeout=HANDSHAKE_TIMEOUT), HANDSHAKE_TIMEOUT + 1)
+            except (asyncio.TimeoutError, ConnectionError, OSError):
+                csock.close()   # ssl.SSLError is an OSError: a failed handshake, no connect event
+                return
+            # no connect event until the handshake succeeds, as when asyncio did the handshake
+            await run(Conn(ctx, reader, asyncio.StreamWriter(transport, proto, reader, loop)))
+        finally:
+            _release(src_ip)
+
+    async def accept_loop():
+        while True:
+            try:
+                csock, addr = await loop.sock_accept(sock)
+            except asyncio.CancelledError:
+                raise
+            except OSError:     # EMFILE and friends: back off instead of spinning
+                await asyncio.sleep(0.1)
+                continue
+            csock.setblocking(False)
+            t = loop.create_task(tls_conn(csock, addr))
+            conns.add(t)
+            t.add_done_callback(conns.discard)
+
+    server = _TlsServer(sock, loop.create_task(accept_loop()), conns)
     log.info("listening %s/tcp on %s (%s %s)", port, ctx.iface.device or "*", ctx.persona_name, ctx.svc["type"])
     return server
