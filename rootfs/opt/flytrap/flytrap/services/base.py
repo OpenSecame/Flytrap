@@ -111,6 +111,20 @@ def make_listen_socket(device: str, port: int, kind=socket.SOCK_STREAM) -> socke
     return s
 
 
+class _PausedUntilTls(asyncio.StreamReaderProtocol):
+    """Stream protocol for TLS listeners that reads nothing until start_tls takes over.
+
+    A plain stream protocol starts reading as soon as the connection is accepted. A client that
+    sends its ClientHello at once (browsers, scanners, openssl s_client) then has it swallowed by
+    the plain-text reader before on_conn calls start_tls, the TLS layer never sees it, and the
+    handshake hangs until HANDSHAKE_TIMEOUT. Paused, the bytes wait in the kernel, and
+    loop.start_tls resumes reading once the TLS layer is in place."""
+
+    def connection_made(self, transport):
+        transport.pause_reading()
+        super().connection_made(transport)
+
+
 async def serve_tcp(ctx: Ctx, handler, ssl_ctx=None):
     port = ctx.svc["port"]
     sock = make_listen_socket(ctx.iface.device, port)
@@ -147,6 +161,11 @@ async def serve_tcp(ctx: Ctx, handler, ssl_ctx=None):
             except Exception:
                 pass
 
-    server = await asyncio.start_server(on_conn, sock=sock)
+    if ssl_ctx is None:
+        server = await asyncio.start_server(on_conn, sock=sock)
+    else:
+        loop = asyncio.get_running_loop()
+        server = await loop.create_server(
+            lambda: _PausedUntilTls(asyncio.StreamReader(limit=2 ** 16, loop=loop), on_conn, loop=loop), sock=sock)
     log.info("listening %s/tcp on %s (%s %s)", port, ctx.iface.device or "*", ctx.persona_name, ctx.svc["type"])
     return server

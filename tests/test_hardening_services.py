@@ -299,5 +299,88 @@ class HandlerErrorLogTests(unittest.TestCase):
         base._last_error_log.clear()
 
 
+class TlsHandshakeTests(unittest.TestCase):
+    """1.2.4: TLS listeners count a connection first, then call start_tls. The ClientHello must
+    not be read as plain text in between, or the handshake hangs until it times out."""
+
+    def test_listener_reads_nothing_before_tls(self):
+        calls = []
+
+        class T:
+            def pause_reading(self):
+                calls.append("pause")
+
+            def get_extra_info(self, name, default=None):
+                return default
+
+            def is_closing(self):
+                return True
+
+        async def run():
+            loop = asyncio.get_running_loop()
+            proto = base._PausedUntilTls(asyncio.StreamReader(loop=loop), lambda r, w: None, loop=loop)
+            proto.connection_made(T())
+        asyncio.run(run())
+        self.assertEqual(calls, ["pause"])
+
+    def test_handshake_when_clienthello_arrives_first(self):
+        from flytrap import certs
+        tmp = tempfile.mkdtemp()
+        key, crt = os.path.join(tmp, "k.pem"), os.path.join(tmp, "c.pem")
+        try:
+            certs.make_self_signed("/CN=decoy.example.invalid", key, crt, 30, "test/nic1")
+        except Exception as exc:     # no python3-cryptography and no openssl on this machine
+            shutil.rmtree(tmp, ignore_errors=True)
+            self.skipTest(f"cannot make a test certificate: {exc}")
+        server_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        server_ctx.load_cert_chain(crt, key)
+        client_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        client_ctx.check_hostname = False
+        client_ctx.verify_mode = ssl.CERT_NONE
+
+        def listen_local(device, port, kind=socket.SOCK_STREAM):
+            s = socket.socket(socket.AF_INET, kind)
+            s.bind(("127.0.0.1", 0))
+            s.listen(128)
+            s.setblocking(False)
+            return s
+
+        class Ctx:
+            persona_name = "test"
+            iface = Iface()
+            svc = {"type": "https", "port": 0}
+        Ctx.hub = Hub()
+
+        async def handler(conn):
+            conn.writer.write(b"decoy")
+            await conn.writer.drain()
+
+        real_start_tls = asyncio.StreamWriter.start_tls
+
+        async def late_start_tls(self, *a, **kw):
+            await asyncio.sleep(0.3)      # the ClientHello is on the wire before TLS takes over
+            return await real_start_tls(self, *a, **kw)
+
+        async def run():
+            with mock.patch.object(base, "make_listen_socket", listen_local), \
+                    mock.patch.object(base, "HANDSHAKE_TIMEOUT", 3), \
+                    mock.patch.object(asyncio.StreamWriter, "start_tls", late_start_tls):
+                server = await base.serve_tcp(Ctx(), handler, server_ctx)
+                port = server.sockets[0].getsockname()[1]
+                try:
+                    r, w = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", port, ssl=client_ctx), 5)
+                    data = await asyncio.wait_for(r.read(100), 5)
+                    w.close()
+                finally:
+                    server.close()
+                    await server.wait_closed()
+            return data
+
+        try:
+            self.assertEqual(asyncio.run(run()), b"decoy")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()

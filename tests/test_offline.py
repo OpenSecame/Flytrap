@@ -1241,8 +1241,6 @@ class CertTests(unittest.TestCase):
         self.assertGreater(len(days), 10)
         self.assertEqual(certs.backdate_days("a/nic1"), certs.backdate_days("a/nic1"))
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class HeartbeatTests(unittest.TestCase):
@@ -1384,3 +1382,7 @@ class HeartbeatTests(unittest.TestCase):
         from flytrap import upgrade
         self.assertIn('"flytrap-heartbeat.timer"', inspect.getsource(appliance.apply))
         self.assertIn('"--now"', inspect.getsource(upgrade.activate))
+
+
+if __name__ == "__main__":
+    unittest.main()
