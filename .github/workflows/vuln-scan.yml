@@ -31,6 +31,8 @@ jobs:
           gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName > tag
       - name: Mount the appliance disk
         run: |
+          # refresh the package index first: the runner image's copy goes stale and the mirror 404s superseded packages
+          sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-utils >/dev/null
           cd ova && tar xf ./*.ova --wildcards '*.vmdk'
           qemu-img convert -O raw ./*.vmdk disk.raw && rm -f ./*.vmdk
