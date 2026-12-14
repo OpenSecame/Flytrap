@@ -196,8 +196,9 @@ def main(argv=None):
               f"weekly check-in {cfg.alerts.heartbeat or 'off'}{'' if (cfg.alerts.heartbeat or 'off') == 'off' else ' UTC'}")
         return 0
     if args.heartbeat:
-        from . import heartbeat
-        return asyncio.run(heartbeat.run(cfg, force=args.test_email))
+        from . import heartbeat, reboot
+        late = 0 if args.test_email else asyncio.run(reboot.notify(cfg))
+        return max(late, asyncio.run(heartbeat.run(cfg, force=args.test_email)))
     if args.test_email:
         return asyncio.run(test_email(cfg))
     asyncio.run(run(cfg))

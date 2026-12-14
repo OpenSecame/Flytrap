@@ -1384,5 +1384,133 @@ class HeartbeatTests(unittest.TestCase):
         self.assertIn('"--now"', inspect.getsource(upgrade.activate))
 
 
+class RebootTests(unittest.TestCase):
+    """Restart after updates, and the email when it is overdue (1.2.6)."""
+
+    def setUp(self):
+        from flytrap import mailers, reboot
+        self.rb, self.mailers = reboot, mailers
+        self.tmp = tempfile.mkdtemp()
+        self.cfg = load_cfg(self.tmp)
+        self.saved = (reboot.FLAG, reboot.PKGS, reboot._boot_id, reboot.dpkg_busy, reboot.subprocess.run, mailers.Mailer)
+        reboot.FLAG, reboot.PKGS = os.path.join(self.tmp, "flag"), os.path.join(self.tmp, "flag.pkgs")
+        self.boot, self.busy, self.cmds, self.sent, self.ok = "boot-1", False, [], [], True
+        reboot._boot_id = lambda: self.boot
+        reboot.dpkg_busy = lambda: self.busy
+        case = self
+
+        class R:
+            returncode, stderr = 0, b""
+
+        def fake_run(cmd, **kw):
+            case.cmds.append(cmd)
+            return R()
+
+        class M:
+            last_error = "no route"
+
+            def __init__(self, cfg):
+                pass
+
+            async def send(self, subject, text, html_body, spool=True):
+                if case.ok:
+                    case.sent.append((subject, text, html_body))
+                return case.ok
+
+        reboot.subprocess.run, mailers.Mailer = fake_run, M
+
+    def tearDown(self):
+        rb = self.rb
+        rb.FLAG, rb.PKGS, rb._boot_id, rb.dpkg_busy, rb.subprocess.run, self.mailers.Mailer = self.saved
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def flag(self, when):
+        for path, text in ((self.rb.FLAG, ""), (self.rb.PKGS, "linux-image-6.1.0-58-amd64\n" * 2)):
+            with open(path, "w") as fh:
+                fh.write(text)
+            os.utime(path, (when, when))
+
+    def test_parse_time(self):
+        self.assertEqual(self.rb.parse_time("03:30"), 210)
+        self.assertEqual(self.rb.parse_time(""), 210)
+        for bad in ("3", "24:00", "03:60", "half three"):
+            with self.assertRaises(ValueError):
+                self.rb.parse_time(bad)
+
+    def test_restarts_only_when_wanted_in_the_window_and_idle(self):
+        conf = os.path.join(self.tmp, "reboot.toml")
+        with open(conf, "w") as fh:
+            fh.write('[appliance]\nreboot_time = "23:30"\n')
+        at = lambda h, m: time.mktime((2026, 12, 14, h, m, 0, 0, 0, -1))
+        go = lambda h, m: self.rb.restart_if_due(conf, now=at(h, m))
+        self.assertFalse(go(23, 35))                 # nothing pending
+        self.flag(at(6, 13))
+        self.assertFalse(go(23, 29))
+        self.assertFalse(go(3, 30))                  # the default time is not used when one is set
+        self.busy = True
+        self.assertFalse(go(23, 30))                 # apt is working
+        self.assertEqual(self.cmds, [])
+        self.busy = False
+        self.assertTrue(go(23, 35))
+        self.assertTrue(go(0, 25))                   # the hour runs past midnight
+        self.assertFalse(go(0, 30))
+        self.assertEqual(self.cmds[0], ["systemctl", "reboot"])
+        with open(conf, "w") as fh:
+            fh.write('[appliance]\nreboot_time = "soon"\n')
+        self.assertTrue(go(3, 30))                   # bad setting: the default
+
+    def test_email_when_overdue_then_weekly(self):
+        t0 = 1796000000.0
+        run = lambda t: asyncio.run(self.rb.notify(self.cfg, now=t))
+        self.assertEqual(run(t0), 0)                 # nothing pending
+        self.flag(t0)
+        run(t0 + 3600)
+        run(t0 + 25 * 3600)
+        self.assertEqual(self.sent, [])              # the nightly restart may still do it
+        self.ok = False
+        self.assertEqual(run(t0 + 26 * 3600), 1)     # failed send: retried next hour
+        self.ok = True
+        self.flag(t0 + 26 * 3600)                    # a later update touches the flag: the clock holds
+        self.assertEqual(run(t0 + 27 * 3600), 0)
+        self.assertEqual(len(self.sent), 1)
+        subject, text, body = self.sent[0]
+        self.assertIn("RESTART NEEDED on UPS-03", subject)
+        self.assertEqual(text.count("linux-image-6.1.0-58-amd64"), 1)
+        self.assertNotIn("\u2014", body + text)
+        run(t0 + 6 * 86400)
+        self.assertEqual(len(self.sent), 1)
+        run(t0 + 9 * 86400)
+        self.assertEqual(len(self.sent), 2)
+        self.boot = "boot-2"                         # restarted, then a new update wants another one
+        self.flag(t0 + 9 * 86400 + 3600)
+        run(t0 + 9 * 86400 + 7200)
+        self.assertEqual(len(self.sent), 2)
+
+    def test_check_in_mentions_it(self):
+        from flytrap import heartbeat
+        st = {"alerts": 0, "logins": 0, "exploits": 0, "events": 0, "whitelisted": 0, "sources": 0, "incidents": []}
+        self.assertNotIn("Restart needed", heartbeat.render(self.cfg, st, True, time.time())[1])
+        self.flag(time.time())
+        text = heartbeat.render(self.cfg, st, True, time.time(), 0, self.rb.pending())[1]
+        self.assertIn("Restart needed for updates", text)
+
+    def test_wiring(self):
+        import inspect
+        from flytrap import upgrade
+        self.assertIn("flytrap-reboot.timer", upgrade.ENABLE)
+        self.assertIn('"flytrap-reboot.timer"', inspect.getsource(appliance.apply))
+        with open(os.path.join(HERE, "..", "provision", "provision.sh")) as fh:
+            self.assertIn("flytrap-reboot.timer", fh.read())
+        for unit in ("flytrap-reboot.timer", "flytrap-reboot.service"):
+            self.assertTrue(os.path.exists(os.path.join(HERE, "..", "rootfs", "etc/systemd/system", unit)))
+            self.assertTrue(upgrade.path_ok("etc/systemd/system/" + unit))
+        apt = appliance.render_apt({"appliance": {"reboot_time": "04:00"}})["etc/apt/apt.conf.d/52flytrap-unattended"]
+        self.assertIn('Automatic-Reboot "false"', apt)
+        cfg = tomllib.loads(CFG)
+        cfg["appliance"]["reboot_time"] = "soon"
+        problems = appliance.validate(cfg, {"nic1": "ens160", "nic1.40": "ens160.40", "nic2": "ens192"}, True)
+        self.assertTrue(any("reboot_time" in x for x in problems), problems)
+
+
 if __name__ == "__main__":
     unittest.main()

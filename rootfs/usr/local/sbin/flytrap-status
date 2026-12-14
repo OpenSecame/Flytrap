@@ -5,4 +5,5 @@ echo "== service";     systemctl --no-pager --lines=0 status flytrap | sed -n '1
 echo "== listeners";   ss -lntup | grep -v '127.0.0' | sed 1d
 echo "== allow sets";  nft list set inet flytrap mailapi4 2>/dev/null | grep -E 'elements|timeout' | head -3
 echo "== spooled (unsent) alerts: $(ls /var/lib/flytrap/outbox 2>/dev/null | wc -l)"
+[ -e /run/reboot-required ] && echo "== RESTART NEEDED for updates: $(sort -u /run/reboot-required.pkgs 2>/dev/null | tr '\n' ' ')"
 echo "== last 10 events"; tail -n 10 /var/log/flytrap/events.jsonl 2>/dev/null | cut -c1-220
