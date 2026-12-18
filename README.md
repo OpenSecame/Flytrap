@@ -53,7 +53,7 @@ Needs Linux or WSL2 with `/dev/kvm`, and internet access for the Debian netinst 
 sudo build/setup-wsl.sh        # Packer, QEMU, ISO tools; add --test for nmap, Trivy, Lynis and friends
 sudo usermod -aG kvm $USER     # then log out/in
 
-build/build.sh 1.2.5           # about 20 minutes; writes dist/Flytrap-1.2.5.ova (+ .sha256)
+build/build.sh 1.2.6           # about 20 minutes; writes dist/Flytrap-1.2.6.ova (+ .sha256)
 python3 -m unittest discover -s tests -v
 ```
 
@@ -108,7 +108,7 @@ no vApp properties.
 
    ```powershell
    Unblock-File .\*.ps1
-   .\New-FlytrapVM.ps1 -Vhdx .\Flytrap-1.2.5.vhdx -Config .\flytrap.toml -MailKey .\mail.key `
+   .\New-FlytrapVM.ps1 -Vhdx .\Flytrap-1.2.6.vhdx -Config .\flytrap.toml -MailKey .\mail.key `
        -Name PRN-FLOOR2 -SwitchName 'Production' -Vlan @{ nic1 = 16; nic2 = 40; nic3 = 100 }
    ```
 
@@ -604,8 +604,8 @@ fails.
 **Over SSH.**
 1. Download both files from the release page.
 2. Copy them to the appliance over admin SSH:
-   `scp -P 22222 flytrap-update-1.2.5.tar.gz* ftadmin@<ip>:`
-3. Run `sudo flytrap-upgrade flytrap-update-1.2.5.tar.gz`.
+   `scp -P 22222 flytrap-update-1.2.6.tar.gz* ftadmin@<ip>:`
+3. Run `sudo flytrap-upgrade flytrap-update-1.2.6.tar.gz`.
 
 The upgrader:
 - checks the signature against the release key the appliance shipped with
@@ -636,8 +636,8 @@ sudo mount -o ro /dev/sr0 /mnt && sudo sh /mnt/install.sh; sudo umount /mnt
 Or, with the bundle copied over by SCP, run the upgrader that is inside it:
 
 ```
-tar -xzf flytrap-update-1.2.5.tar.gz flytrap-update/upgrade.py
-sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.2.5.tar.gz
+tar -xzf flytrap-update-1.2.6.tar.gz flytrap-update/upgrade.py
+sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.2.6.tar.gz
 ```
 
 After that the appliance holds the release key and later upgrades are checked by signature.
