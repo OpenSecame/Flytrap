@@ -122,7 +122,7 @@ def _uptime() -> str:
     return f"{d} day{'s' if d != 1 else ''}, {rem // 3600} h" if d else f"{rem // 3600} h {rem % 3600 // 60} min"
 
 
-def render(cfg, st: dict, running: bool, now: float, spooled: int = 0):
+def render(cfg, st: dict, running: bool, now: float, spooled: int = 0, reboot: dict | None = None):
     a = cfg.alerts
     e = html.escape
     n = st["alerts"]
@@ -160,6 +160,8 @@ def render(cfg, st: dict, running: bool, now: float, spooled: int = 0):
             ("Whitelisted scanner events", str(st["whitelisted"]))]
     if spooled:
         rows.append(("Alerts waiting to be resent", str(spooled)))
+    if reboot:
+        rows.append(("Restart needed for updates", f"since {_fmt_ts(reboot['since'])}"))
     secs = [_section("Last seven days", _kv(rows))]
     decoys = [[e(i.name), e(i.persona), e(i.address), e(i.label)] for i in cfg.interfaces]
     if decoys:
@@ -191,6 +193,7 @@ def render(cfg, st: dict, running: bool, now: float, spooled: int = 0):
 async def run(cfg, now: float | None = None, force: bool = False) -> int:
     """Send the check-in if it is due (or force). -> exit code."""
     from .mailers import Mailer
+    from .reboot import pending
     now = time.time() if now is None else now
     try:
         slot = parse(cfg.alerts.heartbeat)
@@ -213,7 +216,7 @@ async def run(cfg, now: float | None = None, force: bool = False) -> int:
             return 0
     mailer = Mailer(cfg)
     spooled = len([f for f in os.listdir(mailer.spool) if f.endswith(".json")]) if os.path.isdir(mailer.spool) else 0
-    subject, text, html_body = render(cfg, week_stats(cfg.log_dir, now), daemon_running(), now, spooled)
+    subject, text, html_body = render(cfg, week_stats(cfg.log_dir, now), daemon_running(), now, spooled, pending())
     ok = await mailer.send(subject, text, html_body, spool=False)
     if not ok:
         print(f"check-in not sent: {mailer.last_error} (retried next hour)")

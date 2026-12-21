@@ -10,7 +10,7 @@ hostname = "UPS-03"                  # banners, SNMP sysName, TLS cert, NTLM com
 dns_servers = ["192.0.2.10"]         # required (resolves the mail provider's API host)
 ntp_servers = ["192.0.2.10"]
 apt_proxy = ""                       # "http://192.0.2.30:3128" to send updates through a proxy
-reboot_time = "03:30"                # reboot after kernel updates
+reboot_time = "03:30"                # local time of the restart after kernel updates
 
 [management]
 interface = "nic1"                   # which interface carries admin SSH (and the default route)

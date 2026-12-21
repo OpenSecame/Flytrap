@@ -53,7 +53,7 @@ Needs Linux or WSL2 with `/dev/kvm`, and internet access for the Debian netinst 
 sudo build/setup-wsl.sh        # Packer, QEMU, ISO tools; add --test for nmap, Trivy, Lynis and friends
 sudo usermod -aG kvm $USER     # then log out/in
 
-build/build.sh 1.2.7           # about 20 minutes; writes dist/Flytrap-1.2.7.ova (+ .sha256)
+build/build.sh 1.2.8           # about 20 minutes; writes dist/Flytrap-1.2.8.ova (+ .sha256)
 python3 -m unittest discover -s tests -v
 ```
 
@@ -108,7 +108,7 @@ no vApp properties.
 
    ```powershell
    Unblock-File .\*.ps1
-   .\New-FlytrapVM.ps1 -Vhdx .\Flytrap-1.2.7.vhdx -Config .\flytrap.toml -MailKey .\mail.key `
+   .\New-FlytrapVM.ps1 -Vhdx .\Flytrap-1.2.8.vhdx -Config .\flytrap.toml -MailKey .\mail.key `
        -Name PRN-FLOOR2 -SwitchName 'Production' -Vlan @{ nic1 = 16; nic2 = 40; nic3 = 100 }
    ```
 
@@ -561,8 +561,11 @@ store accordingly.
 `flytrap-dnsallow` refreshes the mail API and Debian address sets every 10 minutes. Anything
 else is logged and alerted. Nothing is forwarded, and IPv6 is disabled.
 
-**Updates.** `unattended-upgrades` applies Debian security and stable updates daily, and reboots
-at `reboot_time` when the kernel changes.
+**Updates.** `unattended-upgrades` applies Debian security and stable updates daily. When one needs
+a restart (a new kernel), `flytrap-reboot.timer` restarts the appliance at `reboot_time`, local time.
+If a restart is still outstanding after a day, the appliance emails the alert recipients, then
+weekly until it is done; `flytrap-status` and the weekly check-in show it too. Versions before
+1.2.8 install updates but never restart by themselves: restart those by hand, or upgrade.
 
 **Kernel.** ptrace, BPF and dmesg are restricted, USB storage and unused protocols are
 blacklisted, and the journal is persistent.
@@ -604,8 +607,8 @@ fails.
 **Over SSH.**
 1. Download both files from the release page.
 2. Copy them to the appliance over admin SSH:
-   `scp -P 22222 flytrap-update-1.2.7.tar.gz* ftadmin@<ip>:`
-3. Run `sudo flytrap-upgrade flytrap-update-1.2.7.tar.gz`.
+   `scp -P 22222 flytrap-update-1.2.8.tar.gz* ftadmin@<ip>:`
+3. Run `sudo flytrap-upgrade flytrap-update-1.2.8.tar.gz`.
 
 The upgrader:
 - checks the signature against the release key the appliance shipped with
@@ -636,8 +639,8 @@ sudo mount -o ro /dev/sr0 /mnt && sudo sh /mnt/install.sh; sudo umount /mnt
 Or, with the bundle copied over by SCP, run the upgrader that is inside it:
 
 ```
-tar -xzf flytrap-update-1.2.7.tar.gz flytrap-update/upgrade.py
-sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.2.7.tar.gz
+tar -xzf flytrap-update-1.2.8.tar.gz flytrap-update/upgrade.py
+sudo python3 flytrap-update/upgrade.py --sha256 <checksum from the release page> flytrap-update-1.2.8.tar.gz
 ```
 
 After that the appliance holds the release key and later upgrades are checked by signature.

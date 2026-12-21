@@ -557,10 +557,9 @@ def render_allow_hosts(cfg: dict) -> str:
 
 def render_apt(cfg: dict) -> dict[str, str]:
     app = cfg.get("appliance", {})
-    rt = app.get("reboot_time", "03:30") or "03:30"
+    # Its timed reboot needs logind and D-Bus, which are not on the image: flytrap-reboot.timer does it.
     files = {"etc/apt/apt.conf.d/52flytrap-unattended": (
-        'Unattended-Upgrade::Automatic-Reboot "true";\n'
-        f'Unattended-Upgrade::Automatic-Reboot-Time "{rt}";\n'
+        'Unattended-Upgrade::Automatic-Reboot "false";\n'
         'Unattended-Upgrade::Remove-Unused-Dependencies "true";\n'
         'Unattended-Upgrade::Origins-Pattern { "origin=Debian,codename=${distro_codename},label=Debian-Security";'
         ' "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";'
@@ -647,6 +646,11 @@ def validate(cfg: dict, devices: dict, key_present: bool) -> list[str]:
         parse_heartbeat(al.get("heartbeat", "Mon 09:00"))
     except ValueError as exc:
         problems.append(f"{exc}: no weekly check-in")
+    from .reboot import parse_time
+    try:
+        parse_time(cfg.get("appliance", {}).get("reboot_time"))
+    except ValueError as exc:
+        problems.append(f"{exc}: using 03:30")
     if not cfg.get("appliance", {}).get("dns_servers"):
         problems.append("appliance.dns_servers is empty: the mail API cannot be resolved")
     if len(cfg.get("interface", [])) > 1:
@@ -779,6 +783,7 @@ def apply(boot: bool = False, nics=None) -> int:
             sh("systemctl", "restart", "nftables")
             sh("systemctl", "start", "flytrap-allowrefill.service")   # active, so it follows nftables
             sh("systemctl", "start", "flytrap-heartbeat.timer")       # enabled by an upgrade, not yet started
+            sh("systemctl", "start", "flytrap-reboot.timer")
             sh("systemctl", "reload", "ssh")
             sh("systemctl", "start", "flytrap-dnsallow.service")
             sh("systemctl", "restart", "flytrap.service")

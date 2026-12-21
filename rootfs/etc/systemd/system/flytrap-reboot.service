@@ -1,0 +1,10 @@
+[Unit]
+Description=Flytrap restart after updates, at reboot_time
+ConditionPathExists=/run/reboot-required
+
+[Service]
+Type=oneshot
+# the restart it asks for stops it too
+SuccessExitStatus=SIGTERM
+Environment=PYTHONPATH=/opt/flytrap PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m flytrap.reboot /etc/flytrap/flytrap.toml
